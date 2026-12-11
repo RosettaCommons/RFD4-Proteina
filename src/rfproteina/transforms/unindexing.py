@@ -32,7 +32,12 @@ from biotite.structure import AtomArray
 from biotite.structure.residues import get_residue_starts, spread_residue_wise
 from scipy.optimize import linear_sum_assignment
 
-from rfproteina.conditions import C_CRDGRP, C_IDXGRP, C_INTCRD
+from rfproteina.conditions import (
+    C_CRDGRP,
+    C_IDXGRP,
+    C_INTCRD,
+    SEQUENCE_PROBABILITY_CONDITIONS,
+)
 from rfproteina.datapipes.bonds import bond_flanking_residues
 from rfproteina.transforms.utils.conditioning_utils import (
     set_specified_conditions_to_default,
@@ -585,12 +590,13 @@ def annotate_unindexed_insertion(
                 carries = cond.mask(atom_array, default="generate")[src_token_indices]
                 if not carries.any():
                     continue
+                on_mismatch = "overwrite" if cond in SEQUENCE_PROBABILITY_CONDITIONS else "raise"
                 cond.transfer(
                     atom_array,
                     model_generated_atom_array,
                     src_token_indices[carries],
                     token_target_indices[carries],
-                    on_mismatch="raise",
+                    on_mismatch=on_mismatch,
                 )
 
             # The motif's coord group is authoritative post-insertion: overwrite the target's default
