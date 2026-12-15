@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+from collections.abc import Iterator
 
 import torch
 
 __all__ = [
     "accelerator_name",
-    "autocast_device_type",
     "autocast_dtype",
-    "get_device",
     "has_sdpa_backend",
+    "pinned_accelerator",
     "prefer_eager_trunk",
     "resolve_accelerator",
     "resolve_precision",
@@ -68,26 +69,35 @@ def resolve_accelerator(requested: str | None = None) -> str:
     return requested
 
 
+@contextlib.contextmanager
+def pinned_accelerator(name: str) -> Iterator[None]:
+    """Make ``accelerator_name()`` return ``name`` inside the block, then restore ``RFP_DEVICE``.
+
+    Code that has no device at hand (padding, attention dispatch) follows ``accelerator_name()``. Pinning it for one run
+    keeps a ``hardware.accelerator`` request from leaking into later runs in the same process.
+    """
+    pin = name != accelerator_name()
+    previous = os.environ.get("RFP_DEVICE")
+    if pin:
+        os.environ["RFP_DEVICE"] = name
+    try:
+        yield
+    finally:
+        if pin:
+            if previous is None:
+                os.environ.pop("RFP_DEVICE", None)
+            else:
+                os.environ["RFP_DEVICE"] = previous
+
+
 def autocast_dtype(device_type: str) -> torch.dtype | None:
     """The autocast dtype active for ``device_type``, or ``None`` outside autocast on that device."""
     return torch.get_autocast_dtype(device_type) if torch.is_autocast_enabled(device_type) else None
 
 
-def get_device(index: int | None = None) -> torch.device:
-    """Default torch device for the current machine."""
-    name = accelerator_name()
-    if name == "cuda":
-        return torch.device("cuda", torch.cuda.current_device() if index is None else index)
-    return torch.device(name)
-
-
 def has_sdpa_backend(device: torch.device | str | None = None) -> bool:
     """True where ``F.scaled_dot_product_attention`` is a usable (non-einsum) path."""
     return torch.device(device).type in ("cuda", "mps") if device is not None else accelerator_name() != "cpu"
-
-
-def autocast_device_type(device: torch.device | str | None = None) -> str:
-    return torch.device(device).type if device is not None else accelerator_name()
 
 
 def resolve_precision(precision: str, accelerator: str | None = None) -> str:

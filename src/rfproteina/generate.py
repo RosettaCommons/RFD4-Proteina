@@ -45,7 +45,7 @@ with (
     from rfproteina.search.base_strategy import SearchStrategy
     from rfproteina.search.beam_search import BeamSearchStrategy
     from rfproteina.utils.ddp import RankedLogger
-    from rfproteina.utils.device import accelerator_name, resolve_accelerator, resolve_precision
+    from rfproteina.utils.device import accelerator_name, pinned_accelerator, resolve_accelerator, resolve_precision
     from rfproteina.utils.env import load_dotenv
     from rfproteina.utils.hydra import training_path_length_search_cutoffs
     from rfproteina.utils.logging import print_config_tree
@@ -608,7 +608,6 @@ def _sort_dataset_by_length(dataset: torch.utils.data.Dataset) -> torch.utils.da
     return Subset(base, sorted(indices, key=approx_length))
 
 
-@configured_verbosity(default=False)
 def run_generation(
     cfg: DictConfig,
     job_id: int = 0,
@@ -628,9 +627,22 @@ def run_generation(
         prepare_dataset: Optional callback to validate or replace the seeded dataset before
             partitioning, compilation and loading. The loader consumes the returned samples.
     """
-    accelerator = resolve_accelerator(cfg.hardware.get("accelerator"))
-    if accelerator != accelerator_name():
-        os.environ["RFP_DEVICE"] = accelerator  # the rest of the run (autocast, attention paths) follows the request
+    # The rest of the run (autocast, attention paths, padding) follows the accelerator requested in the config.
+    with pinned_accelerator(resolve_accelerator(cfg.hardware.get("accelerator"))):
+        _run_generation(cfg, job_id, config_name, model=model, prepare_dataset=prepare_dataset)
+
+
+@configured_verbosity(default=False)
+def _run_generation(
+    cfg: DictConfig,
+    job_id: int,
+    config_name: str | None,
+    *,
+    model: Proteina | None,
+    prepare_dataset: Callable[[torch.utils.data.Dataset], torch.utils.data.Dataset | list] | None,
+) -> None:
+    """Body of :func:`run_generation`, run with the accelerator pinned."""
+    accelerator = accelerator_name()
     precision = resolve_precision(cfg.precision, accelerator)
     if accelerator == "mps":
         os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
