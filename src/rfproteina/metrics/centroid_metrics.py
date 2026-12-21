@@ -38,7 +38,14 @@ def get_centroid_conditioning_mae(atom_array: AtomArray) -> dict[str, float]:
     distances = []
     for chain_id in np.unique(chain_identifier[generated_centroid_mask]):
         chain_mask = chain_identifier == chain_id
-        target = centroid_target[chain_mask][0]
+        # An inserted motif may carry the chain target only on some atoms.
+        # Read a target from conditioned atoms, rather than the chain's first atom.
+        targets = centroid_target[chain_mask & centroid_mask]
+        if not np.isfinite(targets).all():
+            raise ValueError("Centroid targets must have three finite coordinates.")
+        if not np.allclose(targets, targets[0], rtol=0.0, atol=1e-6):
+            raise ValueError("Conflicting centroid targets within one chain.")
+        target = targets[0]
         actual_centroid = np.nanmean(atom_array.coord[chain_mask], axis=0)
         distances.append(np.linalg.norm(actual_centroid - target))
 
