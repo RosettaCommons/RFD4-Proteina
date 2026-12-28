@@ -1683,7 +1683,8 @@ class Proteina(L.LightningModule):
 
         Returns:
             Dict with ``atom37_coords`` ([b, n, 37, 3], Angstrom, grad), ``residue_type``
-            ([b, n], discrete), and ``padding_mask`` ([b, n]).
+            ([b, n], discrete), ``padding_mask`` ([b, n]), and
+            ``atom_mask`` ([b, n, 37], boolean).
         """
         decode_batch = {
             **extra_info["batch"],
@@ -1698,6 +1699,7 @@ class Proteina(L.LightningModule):
             "atom37_coords": formatted["coors"],
             "residue_type": formatted["residue_type"],
             "padding_mask": formatted["padding_mask"],
+            "atom_mask": formatted["atom_mask"],
         }
 
     def insertion_mapping_for_guidance(
