@@ -14,6 +14,8 @@
 !data/cath_label_mapping.pkl
 !data/benchmarks/
 !data/benchmarks/**
+!apptainer/
+!apptainer/smoke_test.py
 !deploy/
 !deploy/api/
 !deploy/api/app/

@@ -302,9 +302,8 @@ def test_insert_internal_coord_conditioned_groups(deterministic_rng, pdb_id):
     inserted_coords = SA_CWI.annotation(atom_array)[group_mask]
 
     # Verify inserted coords match aligned original coords
-    aligned_original, _ = superimpose(
-        fixed=generated_coords[group_mask], mobile=C_INTCRD.annotation(atom_array)[group_mask]
-    )
+    original = C_INTCRD.annotation(atom_array)[group_mask]
+    aligned_original = superimpose(fixed=generated_coords[group_mask], mobile=original).apply(original)
     assert np.allclose(inserted_coords, aligned_original, atol=1e-3)
 
 

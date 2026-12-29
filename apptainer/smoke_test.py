@@ -4,16 +4,20 @@ import os
 from importlib.metadata import distributions
 
 import atomworks  # noqa: F401
+import tmol
 import torch
-from openbabel import pybel
-from tmol.score.ljlk.potentials._compiled import ljlk_pose_scores
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 
 import rfproteina  # noqa: F401
 
-accelerator = os.environ["ACCELERATOR"]
+accelerator = os.environ["RFD4_ACCELERATOR"]
 assert torch.__version__.endswith("+" + {"cu13": "cu130", "cu12": "cu126", "cpu": "cpu"}[accelerator])
-assert pybel.readstring("smi", "CCO").OBMol.NumAtoms() == 3
-assert callable(ljlk_pose_scores)
+assert callable(atom_array_to_file) and CIFWriteConfig().save_standard_annotations
+assert tmol.has_cuda() == (accelerator != "cpu")
+if accelerator == "cu13":
+    from bionemo_ir.models.rfproteina import RFProteina
+
+    assert callable(RFProteina.from_reference_state_dicts)
 names = {d.metadata["Name"].lower().replace("_", "-") for d in distributions()}
 ops = {n for n in names if n.startswith("tmol-ops-")}
 assert ops == (set() if accelerator == "cpu" else {"tmol-ops-" + accelerator}), ops

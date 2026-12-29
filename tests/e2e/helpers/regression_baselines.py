@@ -202,7 +202,7 @@ def all_atom_rmsd(cif_path_a: Path, cif_path_b: Path) -> float:
         raise ValueError(
             f"Atom count mismatch: {cif_path_a.name} has {len(atoms_a)} atoms, {cif_path_b.name} has {len(atoms_b)}"
         )
-    fitted, _ = superimpose(atoms_b, atoms_a)
+    fitted = superimpose(atoms_b, atoms_a).apply(atoms_a)
     return float(rmsd(atoms_b, fitted))
 
 

@@ -256,7 +256,7 @@ def _rmsd(reference: AtomArray, subject: AtomArray, align: str, measure: str) ->
     assert np.array_equal(subject.res_id, reference.res_id)
     align_mask = _query(reference, align)
     measure_mask = _query(reference, measure)
-    _, transform = struc.superimpose(reference[align_mask], subject[align_mask])
+    transform = struc.superimpose(reference[align_mask], subject[align_mask])
     return float(struc.rmsd(reference[measure_mask], transform.apply(subject)[measure_mask]))
 
 

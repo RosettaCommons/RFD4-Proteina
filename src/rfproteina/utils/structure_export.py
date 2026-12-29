@@ -7,9 +7,9 @@ from typing import Any
 
 import numpy as np
 import torch
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.utils.annotator import remove_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus, concatenate_atom_array_plus
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.standard_annotations import S_SEGMAX, S_SEGMIN
 from atomworks.ml.conditions import C_CRD, C_IDX
 from atomworks.ml.transforms.encoding import atom_array_from_encoding
@@ -193,10 +193,10 @@ def process_single_sample_to_atom_array(
 def write_input_structure_cif(atom_array: AtomArray, path: str | Path) -> None:
     """Write an input AtomArray to CIF, matching flow validation ``_write_input_cif``."""
     atom_array = _prepare_bondless_atom_array_for_cif(atom_array)
-    to_cif_file(atom_array, str(path), include_entity_categories=False)
+    atom_array_to_file(atom_array, str(path), config=CIFWriteConfig(id=Path(path).name))
 
 
 def write_generated_structure_cif(atom_array: AtomArray, path: str | Path) -> None:
     """Write a generated AtomArray to CIF."""
     atom_array = _prepare_bondless_atom_array_for_cif(align_atom_array_to_input_frame(atom_array))
-    to_cif_file(atom_array, str(path), include_entity_categories=False)
+    atom_array_to_file(atom_array, str(path), config=CIFWriteConfig(id=Path(path).name))

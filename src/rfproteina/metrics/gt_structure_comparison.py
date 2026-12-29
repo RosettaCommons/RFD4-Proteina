@@ -64,7 +64,7 @@ def align_structures_with_masks(
     assert pred_atoms_to_align.mask("(~has_nan_coord())").all(), "Predicted atoms to align have nan coords"
 
     # align
-    _, transform = superimpose(gt_atoms_to_align.coord, pred_atoms_to_align.coord)
+    transform = superimpose(gt_atoms_to_align.coord, pred_atoms_to_align.coord)
     pred_array_stack.coord = transform.apply(pred_array_stack.coord)
 
     return gt_array_stack, pred_array_stack

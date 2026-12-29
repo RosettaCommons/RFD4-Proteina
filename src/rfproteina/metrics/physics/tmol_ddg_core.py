@@ -15,22 +15,23 @@ from atomworks.io.utils.ccd import get_chem_comp_type
 from atomworks.io.utils.standard_annotations import STANDARD_ANNOTATIONS
 from biotite.structure import AtomArray, get_residue_starts
 from scipy.spatial import cKDTree
-from tmol.database import ParameterDatabase
-from tmol.kinematics import CartesianMoveMap, FoldForest, MoveMap
-from tmol.optimization import run_kin_min
-from tmol.pack import PackerPalette, PackerTask, pack_rotamers
-from tmol.pack.rotamer import FixedAAChiSampler, IncludeCurrentSampler
-from tmol.pack.rotamer.dunbrack import create_dunbrack_sampler_from_database
-from tmol.pose import PoseStack
-from tmol.relax import fast_relax
-from tmol.score import ScoreFunction, beta2016_score_function
-
-try:
-    from tmol.io import PoseBuildContext, build_context_from_atom_array, pose_stack_from_atom_array
-except ImportError:  # TMol 0.1.x exports the same helpers as *_from_biotite
-    from tmol.io import PoseBuildContext
-    from tmol.io import build_context_from_biotite as build_context_from_atom_array  # noqa: F401
-    from tmol.io import pose_stack_from_biotite as pose_stack_from_atom_array
+from tmol import (
+    CartesianRelaxMinimizer,
+    FoldForest,
+    KinematicRelaxMinimizer,
+    MoveMap,
+    PackerPalette,
+    PackerTask,
+    ParameterDatabase,
+    PoseStack,
+    ScoreFunction,
+    beta2016_score_function,
+    fast_relax,
+    pack_rotamers,
+    pose_stack_from_atom_array,
+)
+from tmol.io import PoseBuildContext
+from tmol.pack import FixedAAChiSampler, IncludeCurrentSampler, create_dunbrack_sampler_from_database
 
 from rfproteina.utils.chain import get_chain_of_interest
 from rfproteina.utils.ddp import RankedLogger
@@ -87,10 +88,10 @@ def create_score_function(
         raise ValueError("param_db is required; use the PoseBuildContext parameter database")
 
     if not use_soft_rep:
-        return beta2016_score_function(device, param_db=param_db)
+        return beta2016_score_function(param_db=param_db, device=device)
 
     weights_path = Path(tmol.database.__file__).parent / "score_functions" / "beta_soft.sfxn"
-    return ScoreFunction.from_sfxn_file(str(weights_path), param_db, device)
+    return ScoreFunction.from_sfxn_file(weights_path, param_db, device=device)
 
 
 def _residue_keys(atom_array: AtomArray, atom_sel: np.ndarray) -> set[tuple[str, int, str]]:
@@ -197,10 +198,13 @@ def build_pose_and_masks(
     infer binder as the chain of interest and target as everything else.
     """
     chemistry_array = prepare_tmol_atom_array(atom_array)
-    if context is not None:
-        pose_stack = pose_stack_from_atom_array(chemistry_array, device, context=context, no_optH=no_opt_h)
-    else:
-        pose_stack = pose_stack_from_atom_array(chemistry_array, device, prepare_ligands=True, no_optH=no_opt_h)
+    pose_stack = pose_stack_from_atom_array(
+        chemistry_array,
+        device=device,
+        context=context,
+        prepare_ligands=context is None,
+        optimize_hydrogens=not no_opt_h,
+    )
 
     if region_a is not None and region_b is not None:
         mask_a = region_query_to_block_mask(
@@ -232,18 +236,6 @@ def build_pose_and_masks(
     return pose_stack, mask_a, mask_b
 
 
-def _torsion_minimize(
-    pose_stack: PoseStack,
-    sfxn: ScoreFunction,
-    *,
-    fold_forest: FoldForest,
-    move_map: MoveMap,
-    verbose: bool,
-) -> PoseStack:
-    """Adapt the public torsion minimizer to FastRelax's callback signature."""
-    return run_kin_min(pose_stack, sfxn, fold_forest, move_map, verbose=verbose)
-
-
 def relax_pose_stack(
     pose_stack: PoseStack,
     sfxn: Any,
@@ -252,19 +244,14 @@ def relax_pose_stack(
     num_repeats: int = 2,
 ) -> PoseStack:
     """Relax a PoseStack with TMol FastRelax (Cartesian or torsion-space)."""
-    fold_forest = FoldForest.reasonable_fold_forest(pose_stack)
-    palette = PackerPalette()
-
     if cartesian:
-        move_map = CartesianMoveMap()  # coord_mask=None -> every atom is free to move.
-        min_fn = None
+        minimizer = CartesianRelaxMinimizer()
     else:
         move_map = MoveMap.from_pose_stack(pose_stack)
         move_map.move_all_jumps = True
         move_map.move_all_named_torsions = True
-        min_fn = _torsion_minimize
-
-    return fast_relax(pose_stack, sfxn, palette, move_map, fold_forest, min_fn=min_fn, num_repeats=num_repeats)
+        minimizer = KinematicRelaxMinimizer(FoldForest.reasonable_fold_forest(pose_stack), move_map)
+    return fast_relax(pose_stack, sfxn, minimizer=minimizer, num_repeats=num_repeats)
 
 
 def shell_block_mask(
@@ -309,7 +296,7 @@ def _configure_shell_task(
         if not task.per_block_is_block_type_allowed[mutation_mask].any():
             raise ValueError(f"name3 {mutate_to!r} is not an available residue type at the mutation site")
     task.disable_packing_by_block_mask(~shell_mask)
-    dun = create_dunbrack_sampler_from_database(ParameterDatabase.get_default(), task.device)
+    dun = create_dunbrack_sampler_from_database(ParameterDatabase.get_default(), device=task.device)
     task.add_conformer_sampler(dun)
     task.add_conformer_sampler(FixedAAChiSampler())
     task.add_conformer_sampler(IncludeCurrentSampler())
@@ -341,11 +328,8 @@ def relax_shell(pose_stack: PoseStack, sfxn: Any, shell_mask: torch.Tensor, *, n
     return fast_relax(
         pose_stack,
         sfxn,
-        PackerPalette(),
-        move_map,
-        fold_forest,
+        minimizer=KinematicRelaxMinimizer(fold_forest, move_map),
         task_operations=[lambda task: _configure_shell_task(task, shell_mask, None, None)],
-        min_fn=_torsion_minimize,
         num_repeats=num_repeats,
     )
 

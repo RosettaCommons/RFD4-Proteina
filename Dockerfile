@@ -9,7 +9,7 @@
 # RFD4_ACCELERATOR selects the extra and the Torch wheel index, nothing else:
 #   cu13 -> .[all-cuda13], Torch cu130, tmol-ops-cu13
 #   cu12 -> .[all-cuda12], Torch cu126, tmol-ops-cu12
-#   cpu  -> no metrics extra,  Torch cpu,   no CUDA operators
+#   cpu  -> .[metrics],    Torch cpu,   no CUDA operators
 #
 # Everything installs from public PyPI and the public PyTorch index. `--no-sources`
 # ignores [tool.uv.sources] in pyproject.toml, so no Git or SSH dependency is reachable
@@ -58,7 +58,7 @@ RUN printf 'certifi>=2026.10.19\n' > /tmp/rfd4-constraints.txt && \
     case "${RFD4_ACCELERATOR}" in \
         cu13) set -- --extra all-cuda13 --torch-backend cu130 ;; \
         cu12) set -- --extra all-cuda12 --torch-backend cu126 ;; \
-        cpu) set -- --torch-backend cpu ;; \
+        cpu) set -- --extra metrics --torch-backend cpu ;; \
         *) echo "RFD4_ACCELERATOR must be one of: cu13, cu12, cpu" >&2; exit 2 ;; \
     esac && \
     uv pip install --system --no-cache --no-sources -c /tmp/rfd4-constraints.txt \
@@ -73,24 +73,11 @@ RUN uv pip install --system --no-cache --no-sources --no-deps . && \
     python -m pip --version && \
     (python -m pip list 2>/dev/null | grep -i '^certifi ' || true)
 
-# BioIR (inference_backend=bioir) comes with the all-cuda13 extra; cu12 and cpu stay on the native runtime.
-RUN if [ "${RFD4_ACCELERATOR}" = "cu13" ]; then \
-        python -c "from bionemo_ir._torch.layers.transformers.blocks import ConditionedTransformerBlock, PairUpdateBlock, with_cuda_graph"; \
-    fi
-
-# The cpu profile has no CUDA extra; install the physics metrics it needs directly.
-RUN if [ "${RFD4_ACCELERATOR}" = "cpu" ]; then \
-        printf 'certifi>=2026.10.19\n' > /tmp/rfd4-constraints.txt && \
-        uv pip install --system --no-cache -c /tmp/rfd4-constraints.txt --only-binary tmol "tmol>=0.2.0,<0.3" posebusters && \
-        rm -f /tmp/rfd4-constraints.txt; \
-    fi
-
 RUN mkdir -p /data /opt/rfd4/cache/huggingface /workspace
 WORKDIR /workspace
 
 # Smoke test: imports, TMol operators for the selected profile, Inductor, and the CLI.
-RUN TORCHINDUCTOR_CACHE_DIR=/tmp/rfd4-build-compile RFD4_ACCELERATOR="${RFD4_ACCELERATOR}" python -c \
-        'import os; from importlib.metadata import distributions, version; import torch, atomworks, rfproteina; from openbabel import pybel; from tmol.score.ljlk.potentials._compiled import ljlk_pose_scores; accelerator = os.environ["RFD4_ACCELERATOR"]; assert torch.__version__.endswith("+" + {"cu13": "cu130", "cu12": "cu126", "cpu": "cpu"}[accelerator]); assert pybel.readstring("smi", "CCO").OBMol.NumAtoms() == 3; assert callable(ljlk_pose_scores); ops = {d.metadata["Name"].lower().replace("_", "-") for d in distributions() if d.metadata["Name"].lower().replace("_", "-").startswith("tmol-ops-")}; assert ops == (set() if accelerator == "cpu" else {"tmol-ops-" + accelerator}), ops; x = torch.ones(8); torch.testing.assert_close(torch.compile(lambda t: t.sin() + 1, backend="inductor", fullgraph=True)(x), x.sin() + 1)' && \
+RUN TORCHINDUCTOR_CACHE_DIR=/tmp/rfd4-build-compile RFD4_ACCELERATOR="${RFD4_ACCELERATOR}" python /opt/rfd4/apptainer/smoke_test.py && \
     rm -rf /tmp/rfd4-build-compile && \
     rfd4-generate --help
 
@@ -100,7 +87,7 @@ FROM model AS api
 RUN case "${RFD4_ACCELERATOR}" in \
         cu13) set -- --extra all-cuda13 --torch-backend cu130 ;; \
         cu12) set -- --extra all-cuda12 --torch-backend cu126 ;; \
-        cpu) set -- --torch-backend cpu ;; \
+        cpu) set -- --extra metrics --torch-backend cpu ;; \
         *) echo "RFD4_ACCELERATOR must be one of: cu13, cu12, cpu" >&2; exit 2 ;; \
     esac && \
     uv pip install --system --no-cache --no-sources \

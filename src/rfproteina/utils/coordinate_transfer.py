@@ -318,7 +318,7 @@ def copy_generated_coordinates_to_input(
         # so we must remap them back to positions in the full array.
         non_atomize_mask = ~input_atom_array.atomize
         non_atomize_indices = np.where(non_atomize_mask)[0]
-        canonical_intra_residue_bonds = struc.bonds.connect_via_residue_names(
+        canonical_intra_residue_bonds = struc.connect_via_residue_names(
             input_atom_array[non_atomize_mask], inter_residue=True
         )
         bonds_as_array = canonical_intra_residue_bonds.as_array()

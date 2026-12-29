@@ -11,10 +11,12 @@ correctness issues a red-team pass found: symmetry-copy duplication and cross-fi
 molecule/index-group aliasing when combining more than one input file.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pytest
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.parser import parse
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.conditions import C_SEQ
 from atomworks.ml.utils.testing import cached_parse
 
@@ -52,7 +54,16 @@ def test_end_to_end_condition_spec_survives_cif_round_trip(lysozyme_cif_path, tm
     arr = _build_spec_atom_array(lysozyme_cif_path, tmp_path, conditions)
 
     out_path = tmp_path / "e2e.cif"
-    to_cif_file(arr, out_path, save_standard_annotations=True, chain_disambiguation="chain_iid")
+    atom_array_to_file(
+        arr,
+        out_path,
+        config=CIFWriteConfig(
+            save_standard_annotations=True,
+            chain_disambiguation="chain_iid",
+            include_entity_categories=True,
+            id=Path(out_path).name,
+        ),
+    )
     reloaded = parse(out_path, config=ANNOTATED_CIF)["assemblies"]["1"][0]
 
     for built in (arr, reloaded):
@@ -213,7 +224,7 @@ def test_multi_input_files_get_independent_molecule_and_index_groups(lysozyme_ci
     second = second[second.chain_id == "A"]
     second.chain_id[:] = "Z"
     second_path = tmp_path / "trna.cif"
-    to_cif_file(second, second_path)
+    atom_array_to_file(second, second_path, config=CIFWriteConfig(save_standard_annotations=False))
 
     combined = load_condition_spec_inputs([lysozyme_cif_path, second_path])
     a_molecules = set(combined.molecule_iid[combined.chain_id == "A"])

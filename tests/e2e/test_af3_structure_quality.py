@@ -9,11 +9,10 @@ import biotite.structure as struc
 import numpy as np
 import pytest
 from atomworks.constants import PDB_MIRROR_PATH
-from atomworks.io import parse
+from atomworks.io import CIFWriteConfig, atom_array_to_file, parse
 from atomworks.io.config import ParseConfig
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.query import mask as query_mask
 from atomworks.ml.conditions import C_CRD
 from atomworks.ml.transforms.filters import remove_nucleic_acid_terminal_oxygen, remove_protein_terminal_oxygen
@@ -237,7 +236,7 @@ def _rmsd(
         # Never skip quietly: a missing annotation would over-report symmetric groups.
         assert not missing, f"reference lacks {missing}; symmetry resolution would be skipped"
         reference = permute_gt_atoms(_borrow_annotations(subject, reference), reference, frame_mask=align)[0]
-    _, transform = struc.superimpose(reference[align], subject[align])
+    transform = struc.superimpose(reference[align], subject[align])
     fitted = transform.apply(subject)
     scored = align if measure is None else measure
     return float(struc.rmsd(reference[scored], fitted[scored]))
@@ -262,8 +261,14 @@ def _fold_all_examples(out_dir: Path) -> dict[str, AtomArray]:
 
     # The MSA travels the way inference supplies it: through the `_msa_paths_by_chain_id` CIF category.
     annotated_cif = out_dir / "2w3o_msa.cif"
-    to_cif_file(
-        crystals["2w3o"], annotated_cif, extra_categories={"msa_paths_by_chain_id": {"A": str(_PROTEIN_MSA_A3M)}}
+    atom_array_to_file(
+        crystals["2w3o"],
+        annotated_cif,
+        config=CIFWriteConfig(
+            extra_categories={"msa_paths_by_chain_id": {"A": str(_PROTEIN_MSA_A3M)}},
+            include_entity_categories=True,
+            id=Path(annotated_cif).name,
+        ),
     )
     msa_paths = {"A": parse(annotated_cif, config=ParseConfig.from_preset("minimal"))["chain_info"]["A"]["msa_path"]}
     msa_paths_by_name = {"2w3o_msa": msa_paths, "1y26_msa": {"A": _RNA_MSA_A3M}}

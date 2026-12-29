@@ -20,10 +20,9 @@ from typing import Any
 
 import biotite.structure as struc
 import numpy as np
-from atomworks.io import parse
+from atomworks.io import CIFWriteConfig, atom_array_to_file, parse
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
 from atomworks.io.utils.compression import transfer_with_compression
-from atomworks.io.utils.io_utils import to_cif_file
 from biotite.structure import AtomArray
 
 import rfproteina.conditions  # noqa: F401
@@ -108,7 +107,13 @@ def align_refold(design_path: str | Path, refold_path: str | Path, output_path: 
     aligned = transform.apply(refold)
     destination = Path(output_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    to_cif_file(aligned, destination, save_standard_annotations=False, extra_fields=[])
+    atom_array_to_file(
+        aligned,
+        destination,
+        config=CIFWriteConfig(
+            save_standard_annotations=False, extra_fields=[], include_entity_categories=True, id=Path(destination).name
+        ),
+    )
     return destination
 
 

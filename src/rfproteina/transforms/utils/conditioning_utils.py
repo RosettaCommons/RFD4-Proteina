@@ -361,10 +361,10 @@ def insert_internal_coord_conditioned_groups(atom_array: AtomArray) -> AtomArray
 
         # Superimpose original internal coordinates onto model-generated coordinates
         # This aligns the internal coordinate conditioning to match the model output
-        aligned_coords, _ = superimpose(
+        aligned_coords = superimpose(
             fixed=generated_coords,
             mobile=group_intcrd_conditioning,
-        )
+        ).apply(group_intcrd_conditioning)
 
         # Update the coords-with-insertion annotation with aligned coordinates
         cwi = SA_CWI.annotation(atom_array)
@@ -425,6 +425,6 @@ def align_atom_array_to_input_frame(atom_array: AtomArray, crdgrp_id: int | None
         return atom_array
 
     mobile = atom_array.coord[anchor_mask]
-    _, transform = superimpose(fixed=cwi[anchor_mask], mobile=mobile)
+    transform = superimpose(fixed=cwi[anchor_mask], mobile=mobile)
     atom_array.coord = transform.apply(atom_array.coord)
     return atom_array

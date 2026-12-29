@@ -8,7 +8,7 @@ on, which real parsed structures always carry.
 """
 
 import pytest
-from atomworks.io.utils.io_utils import to_cif_file
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.ml.utils.testing import cached_parse
 
 
@@ -44,5 +44,5 @@ def two_chain_complex():
 def lysozyme_cif_path(lysozyme, tmp_path):
     """A real, on-disk CIF file for the lysozyme fixture (for `load_condition_spec_inputs`)."""
     path = tmp_path / "6lyz.cif"
-    to_cif_file(lysozyme, path)
+    atom_array_to_file(lysozyme, path, config=CIFWriteConfig(save_standard_annotations=False))
     return path

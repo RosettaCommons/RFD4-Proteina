@@ -30,11 +30,11 @@ import numpy as np
 import pytest
 import torch
 from atomworks.constants import AF3_EXCLUDED_LIGANDS, PDB_MIRROR_PATH, STANDARD_AA
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.config import ParseConfig
 from atomworks.io.parser import parse
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.selection import get_residue_starts
 from atomworks.ml.transforms.filters import (
     HandleUndesiredResTokens,
@@ -508,7 +508,9 @@ def test_train_save_load_val_pipeline_feats_match(
 
     # --- Save the train-pipeline atom_array to CIF and reload it ---
     cif_path = tmp_path / f"{pdb_id}_{task_name}.cif"
-    to_cif_file(out_train["atom_array"], cif_path, id=pdb_id)
+    atom_array_to_file(
+        out_train["atom_array"], cif_path, config=CIFWriteConfig(id=pdb_id, include_entity_categories=True)
+    )
 
     parsed = parse(cif_path, config=ANNOTATED_CIF)
     reloaded_aa = parsed["assemblies"]["1"][0]

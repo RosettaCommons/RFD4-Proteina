@@ -19,11 +19,11 @@ from typing import Any
 
 import numpy as np
 import torch.distributed as dist
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.config import ParseConfig
 from atomworks.io.parser import parse
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
-from atomworks.io.utils.io_utils import CIFWriteConfig, to_cif_file, to_cif_string
 from biotite.structure import AtomArray, concatenate
 from biotite.structure.residues import apply_residue_wise, get_residue_starts, spread_residue_wise
 
@@ -394,7 +394,7 @@ class AF2Oracle(OracleMetric):
             entry: dict[str, Any] = {
                 "name": job_name,
                 "output_dir": str(output_dir),
-                "cif": to_cif_string(valid.copy(), config=CIFWriteConfig(id=job_name)),
+                "cif": atom_array_to_file(valid.copy(), config=CIFWriteConfig(id=job_name)),
                 "chain_count": chain_count,
                 "num_res": len(get_residue_starts(valid)),
                 "initial_guess": bool(self.initial_guess),
@@ -456,7 +456,7 @@ class AF2Oracle(OracleMetric):
                 extra_categories={"pdbx_audit_revision_history": {"revision_date": date.today().isoformat()}},
             )
             template_dict[chain_id] = {
-                "mmcif": to_cif_string(template_atoms, config=config),
+                "mmcif": atom_array_to_file(template_atoms, config=config),
                 "query_indices": indices,
                 "template_indices": indices,
             }
@@ -518,7 +518,7 @@ class AF2Oracle(OracleMetric):
         if predicted is not None:
             cif_path.parent.mkdir(parents=True, exist_ok=True)
             try:
-                to_cif_file(align_atom_array_to_input_frame(predicted), cif_path)
+                atom_array_to_file(align_atom_array_to_input_frame(predicted), cif_path)
             except Exception as exc:
                 logger.warning(f"Failed to save AF2 refolded CIF for {state.example_id}: {exc}")
                 cif_path.unlink(missing_ok=True)

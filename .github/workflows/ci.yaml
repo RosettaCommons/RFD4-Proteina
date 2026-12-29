@@ -63,7 +63,11 @@ jobs:
           PY
 
   test:
-    name: pytest (cpu)
+    name: pytest (cpu, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
     if: github.repository == 'RosettaCommons/RFD4-Proteina'
     needs: lint
     runs-on: ubuntu-latest
@@ -81,14 +85,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install CPU PyTorch and the package
         run: |
           python -m pip install --upgrade pip
           pip install "torch>=2.11,<3" --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[api]" --group dev
+          python -m pip install -e ".[api,metrics]" --group dev
+          python -m pip check
       - name: Build a minimal PDB mirror for the tests
         run: |
           # Tests parse a few PDB entries through AtomWorks' mirror layout <root>/<id[1:3]>/<id>.cif.gz.
@@ -107,7 +112,7 @@ jobs:
           pytest -m "$CPU_PYTEST_MARKER" -n auto --dist=worksteal \
             --cov=rfproteina --cov=deploy.api.app --cov-report=xml:coverage.cpu.xml --cov-report=term:skip-covered tests
       - name: Upload coverage to Codecov
-        if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
+        if: ${{ !cancelled() && matrix.python == '3.12' && env.CODECOV_TOKEN != '' }}
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -118,6 +123,6 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-cpu
+          name: coverage-cpu-${{ matrix.python }}
           path: coverage.cpu.xml
           if-no-files-found: ignore

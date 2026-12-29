@@ -72,7 +72,7 @@ def test_cuda_device_requires_available_runtime(monkeypatch):
 def test_cuda_device_requires_matching_tmol_operators(monkeypatch, cuda_version, extra):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.version, "cuda", cuda_version)
-    monkeypatch.setattr(tmol_block_pair_metric, "_precompiled_tmol_scoring_available", lambda: False)
+    monkeypatch.setattr(tmol_block_pair_metric.tmol, "has_cuda", lambda: False)
 
     with pytest.raises(RuntimeError, match=rf"tmol\[{extra}\]"):
         TMolBlockPairMetric(device="cuda")
@@ -82,8 +82,8 @@ def test_cuda_device_reports_tmol_loader_error(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.version, "cuda", "13.0")
     monkeypatch.setattr(
-        tmol_block_pair_metric,
-        "_precompiled_tmol_scoring_available",
+        tmol_block_pair_metric.tmol,
+        "has_cuda",
         Mock(side_effect=RuntimeError("wrong CUDA major")),
     )
 
@@ -95,14 +95,14 @@ def test_cuda_device_normalizes_current_device(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "current_device", lambda: 2)
     monkeypatch.setattr(torch.version, "cuda", "13.0")
-    monkeypatch.setattr(tmol_block_pair_metric, "_precompiled_tmol_scoring_available", lambda: True)
+    monkeypatch.setattr(tmol_block_pair_metric.tmol, "has_cuda", lambda: True)
 
     assert TMolBlockPairMetric(device="cuda").device == torch.device("cuda:2")
 
 
 def test_explicit_cpu_does_not_probe_cuda_operators(monkeypatch):
     unexpected = Mock(side_effect=AssertionError("explicit CPU must not load CUDA operators"))
-    monkeypatch.setattr(tmol_block_pair_metric, "_precompiled_tmol_scoring_available", unexpected)
+    monkeypatch.setattr(tmol_block_pair_metric.tmol, "has_cuda", unexpected)
 
     metric = TMolBlockPairMetric(device="cpu")
 
@@ -130,22 +130,9 @@ def test_sam_binder_block_pair_interface_metrics(sam_binder_atom_array):
     assert out["hbond"] < 0.0
 
 
-@pytest.mark.parametrize(
-    ("has_cuda", "operators", "expected"),
-    [
-        (False, SimpleNamespace(), False),
-        (True, SimpleNamespace(ljlk_pose_scores=Mock(), ljlk_rotamer_scores=Mock()), True),
-        (True, SimpleNamespace(ljlk_pose_scores=Mock(), ljlk_rotamer_scores=None), False),
-    ],
-)
-def test_precompiled_tmol_scoring_probe(monkeypatch, has_cuda, operators, expected):
-    cpp_lib = SimpleNamespace(_ensure_loaded=Mock(), has_cuda=lambda: has_cuda)
-    import_module = Mock(side_effect=[cpp_lib, operators])
-    monkeypatch.setattr(tmol_block_pair_metric.importlib, "import_module", import_module)
-
-    assert tmol_block_pair_metric._precompiled_tmol_scoring_available() is expected
-    assert import_module.call_args_list[0].args == ("tmol._cpp_lib",)
-    assert import_module.call_count == (1 if not has_cuda else 2)
+def test_tmol_12_public_cuda_probe():
+    # The public loader checks the compiled backend even on a CPU-only host.
+    assert isinstance(tmol_block_pair_metric.tmol.has_cuda(), bool)
 
 
 @pytest.mark.gpu

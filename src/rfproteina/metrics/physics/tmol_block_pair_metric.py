@@ -7,17 +7,17 @@ when both are omitted, binder is the chain of interest.
 
 from __future__ import annotations
 
-import importlib
 from functools import cached_property
 from typing import Any, Literal
 
+import tmol
 import torch
 from atomworks.io.utils.ccd import check_ccd_codes_are_available
 from biotite.structure import AtomArray
+from tmol.io import build_context_from_atom_array
 
 from rfproteina.metrics.metric import Metric
 from rfproteina.metrics.physics.tmol_ddg_core import (
-    build_context_from_atom_array,
     build_pose_and_masks,
     create_score_function,
     pack_shell,
@@ -32,16 +32,6 @@ from rfproteina.utils.ddp import RankedLogger
 from rfproteina.utils.mask_spec import resolve_mask
 
 logger = RankedLogger(__name__, rank_zero_only=True)
-
-
-def _precompiled_tmol_scoring_available() -> bool:
-    """Return whether TMol loaded its precompiled LJ/LK scoring operators."""
-    cpp_lib = importlib.import_module("tmol._cpp_lib")
-    cpp_lib._ensure_loaded()
-    if not cpp_lib.has_cuda():
-        return False
-    compiled = importlib.import_module("tmol.score.ljlk.potentials._compiled")
-    return all(callable(getattr(compiled, name, None)) for name in ("ljlk_pose_scores", "ljlk_rotamer_scores"))
 
 
 class TMolBlockPairMetric(Metric):
@@ -80,14 +70,13 @@ class TMolBlockPairMetric(Metric):
             cuda_major = (torch.version.cuda or "").split(".")[0]
             if cuda_major not in {"12", "13"}:
                 raise RuntimeError(f"TMol does not provide CUDA operators for torch CUDA {torch.version.cuda!r}")
+            message = f"TMol CUDA operators are unavailable; install the 'tmol[cu{cuda_major}]' extra"
             try:
-                operators_available = _precompiled_tmol_scoring_available()
-            except Exception as error:
-                raise RuntimeError(
-                    f"TMol CUDA operators are unavailable; install the 'tmol[cu{cuda_major}]' extra"
-                ) from error
+                operators_available = tmol.has_cuda()
+            except (ImportError, OSError, RuntimeError) as error:
+                raise RuntimeError(message) from error
             if not operators_available:
-                raise RuntimeError(f"TMol CUDA operators are unavailable; install the 'tmol[cu{cuda_major}]' extra")
+                raise RuntimeError(message)
             if requested.index is None:
                 # TMol compares devices exactly; torch.device("cuda") != torch.device("cuda:0").
                 requested = torch.device("cuda", torch.cuda.current_device())
@@ -127,7 +116,7 @@ class TMolBlockPairMetric(Metric):
         # Commit both only on full success so a failed sfxn build cannot leave a half-cached context.
         context = build_context_from_atom_array(
             prepare_tmol_atom_array(atom_array),
-            self.device,
+            device=self.device,
             prepare_ligands=True,
             strict_ligands=True,
             ligand_params_files=self.ligand_params_files,

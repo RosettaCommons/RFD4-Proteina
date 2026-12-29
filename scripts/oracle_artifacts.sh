@@ -35,14 +35,18 @@ detect_oracle_cuda() {
 download_oracle_runtime() {
     local file="$1" checksum="$2" data_path="$3" dry_run="${4:-false}"
     local target="$data_path/$file"
+    local -a verify=(sha256sum --check)
+    if ! command -v sha256sum >/dev/null; then
+        verify=(shasum -a 256 --check)
+    fi
     if [[ "$dry_run" == true ]]; then
         echo "    [dry run] hf download $ORACLE_ARTIFACT_REPO $file --revision $ORACLE_ARTIFACT_REVISION -> $data_path (sha256 $checksum)"
-    elif printf '%s  %s\n' "$checksum" "$target" | sha256sum --check --status 2>/dev/null; then
+    elif printf '%s  %s\n' "$checksum" "$target" | "${verify[@]}" --status 2>/dev/null; then
         echo ">>> have ${file##*/}, skipping"
     else
         mkdir -p "$(dirname "$target")"
         hf download "$ORACLE_ARTIFACT_REPO" "$file" --revision "$ORACLE_ARTIFACT_REVISION" --local-dir "$data_path"
-        printf '%s  %s\n' "$checksum" "$target" | sha256sum --check
+        printf '%s  %s\n' "$checksum" "$target" | "${verify[@]}"
     fi
 }
 

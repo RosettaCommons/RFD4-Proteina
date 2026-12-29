@@ -208,8 +208,20 @@ def annotated_atom_array():
     """
     test_data_path = Path(__file__).parent / ".." / "data" / "1a1e_subsetted_with_modifier_gt.pkl"
 
+    # This fixture predates Biotite 2, which moved BondList to a native class.
+    class LegacyBonds:
+        def __setstate__(self, state):
+            self.bonds = BondList(state["_atom_count"], state["_bonds"])
+
+    class FixtureUnpickler(pickle.Unpickler):
+        def find_class(self, module, name):
+            if (module, name) == ("biotite.structure.bonds", "BondList"):
+                return LegacyBonds
+            return super().find_class(module, name)
+
     with open(test_data_path, "rb") as f:
-        atom_array = pickle.load(f)
+        atom_array = FixtureUnpickler(f).load()
+    atom_array.bonds = atom_array.bonds.bonds
 
     # Rename things
     atom_array.set_annotation("rasa_gt", C_RAS.annotation(atom_array))
@@ -603,7 +615,7 @@ class TestSampleUnindexedGroups:
         atom_array = AtomArray(30)
         atom_array.chain_id = np.array(["A"] * 30)
         atom_array.res_name = np.array(["ALA"] * 30)
-        atom_array.bonds = BondList(30, np.asarray([]))
+        atom_array.bonds = BondList(30)
         # Residues: 1, 2 (gap) 10, 11
         atom_array.res_id = np.array([1] * 5 + [2] * 5 + [10] * 10 + [11] * 10)
         atom_array.atom_name = np.array(["CA"] * 30)

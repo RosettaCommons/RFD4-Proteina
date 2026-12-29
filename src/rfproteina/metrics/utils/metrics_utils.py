@@ -23,14 +23,14 @@ import numpy as np
 import torch
 import torch.distributed as dist
 from atomworks.common import exists
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.parser import parse as _parse_structure
 from atomworks.io.utils.atom_array_plus import as_atom_array
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.conditions import C_CRD
 from atomworks.ml.preprocessing.utils.structure_utils import (
     get_atom_mask_from_cell_list,
 )
-from biotite.structure import AtomArray, AtomArrayStack, CellList, annotate_sse, gyration_radius
+from biotite.structure import AtomArray, AtomArrayStack, CellList, PSeaElement, annotate_sse, gyration_radius
 from biotite.structure.io.xtc import XTCFile
 from biotite.structure.residues import spread_residue_wise
 from omegaconf import OmegaConf
@@ -182,7 +182,7 @@ def get_ss_metrics_and_rg(
     Bioinformatics, vol. 13, pp. 291-295, June 1997. doi: 10.1093/bioinformatics/13.3.291
     """
     # Compute secondary structure
-    sse_array = annotate_sse(atom_array)
+    sse_array = PSeaElement.to_symbols(annotate_sse(atom_array))
     sse_array_prot_only = sse_array[sse_array != ""]
 
     # Basic compositional statistics
@@ -734,7 +734,16 @@ def _write_chain_only_cif_if_unambiguous(
 
     foldseek_input_path = output_dir / f"{example_id}_chain{cif_suffix}"
     foldseek_input_path = find_structure_file(foldseek_input_path) or foldseek_input_path
-    to_cif_file(coi_array, foldseek_input_path, save_standard_annotations=False, extra_fields=[])
+    atom_array_to_file(
+        coi_array,
+        foldseek_input_path,
+        config=CIFWriteConfig(
+            save_standard_annotations=False,
+            extra_fields=[],
+            include_entity_categories=True,
+            id=Path(foldseek_input_path).name,
+        ),
+    )
     return foldseek_input_path
 
 
@@ -792,7 +801,7 @@ def _stage_generated_structure(payload: dict, generated_structure_mm: MetricMana
                 # Stage on the same filesystem; keep the basename used for the CIF data block.
                 with tempfile.TemporaryDirectory(dir=gen_path.parent, prefix=".generated-cif-") as staging_dir:
                     staged_path = Path(staging_dir) / gen_path.name
-                    to_cif_file(align_atom_array_to_input_frame(generated_array), staged_path)
+                    atom_array_to_file(align_atom_array_to_input_frame(generated_array), staged_path)
                     os.replace(staged_path, gen_path)
             except Exception as e:
                 logger.warning(f"generated-structure worker: failed to save CIF for {example_id}: {e}")
@@ -836,7 +845,7 @@ def _write_input_cif(payload: dict, example_id: str) -> None:
             / f"{example_id}_input{payload.get('output_cif_suffix', '.cif')}"
         )
         ensure_dir(save_path.parent)
-        to_cif_file(input_atom_array, save_path)
+        atom_array_to_file(input_atom_array, save_path)
     except Exception as e:
         logger.warning(f"generated-structure worker: failed to save input CIF for {example_id}: {e}")
 
@@ -862,12 +871,14 @@ def _write_trajectories_if_present(payload: dict, example_id: str) -> None:
                 # XTC; write a CA-only CIF as the topology reference.
                 generated_array = payload["generated_atom_array"]
                 predicted_bb_ca = generated_array[generated_array.atom_name == "CA"]
-                to_cif_file(predicted_bb_ca, traj_dir / f"{example_id}_{traj_key}_bb_ca{cif_suffix}")
+                atom_array_to_file(predicted_bb_ca, traj_dir / f"{example_id}_{traj_key}_bb_ca{cif_suffix}")
                 xtc_file = XTCFile()
                 xtc_file.set_structure(traj, time=step_labels)
                 xtc_file.write(str(traj_dir / f"{example_id}_{traj_key}.xtc"))
             else:
-                to_cif_file(normalize_to_atom_array_list(traj), traj_dir / f"{example_id}_{traj_key}{cif_suffix}")
+                atom_array_to_file(
+                    normalize_to_atom_array_list(traj), traj_dir / f"{example_id}_{traj_key}{cif_suffix}"
+                )
         except Exception as e:
             logger.warning(f"generated-structure worker: failed to save {traj_key} for {example_id}: {e}")
 

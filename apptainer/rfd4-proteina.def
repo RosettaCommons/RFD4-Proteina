@@ -8,7 +8,7 @@
 # ACCELERATOR picks the extra and the Torch wheel index:
 #   cu13 -> .[all-cuda13], Torch cu130, tmol-ops-cu13, BioIR
 #   cu12 -> .[all-cuda12], Torch cu126, tmol-ops-cu12
-#   cpu  -> no extra,      Torch cpu,   TMol CPU operators
+#   cpu  -> .[metrics],    Torch cpu,   TMol CPU operators
 #
 # Run with the host driver and a writable Hugging Face cache:
 #   apptainer run --nv rfd4-proteina-cu13.sif rfd4-generate hf_ckpt_path=nvidia/RFD4-Proteina inputs=... out_dir=...
@@ -65,15 +65,12 @@ From: python:3.12.12-slim-bookworm
     case "${ACCELERATOR}" in
         cu13) set -- --extra all-cuda13 --torch-backend cu130 ;;
         cu12) set -- --extra all-cuda12 --torch-backend cu126 ;;
-        cpu) set -- --torch-backend cpu ;;
+        cpu) set -- --extra metrics --torch-backend cpu ;;
         *) echo "ACCELERATOR must be one of: cu13, cu12, cpu" >&2; exit 2 ;;
     esac
     uv pip install --system --no-cache --no-sources -c /opt/rfd4-constraints.txt \
         --only-binary tmol,tmol-ops-cu12,tmol-ops-cu13 "$@" -r pyproject.toml
     uv pip install --system --no-cache --no-sources --no-deps .
-    if [ "${ACCELERATOR}" = "cpu" ]; then
-        uv pip install --system --no-cache -c /opt/rfd4-constraints.txt --only-binary tmol "tmol>=0.2.0,<0.3" posebusters
-    fi
     python -m pip check
 
     # Record the tool versions in the build log.
@@ -85,7 +82,7 @@ From: python:3.12.12-slim-bookworm
     # Smoke test: imports, TMol operators for the selected profile, Inductor, and the CLI.
     # A private TMPDIR keeps Inductor off any host /tmp directory that the build user does not own.
     mkdir -p /opt/rfd4-build-tmp
-    ACCELERATOR="${ACCELERATOR}" TMPDIR=/opt/rfd4-build-tmp TORCHINDUCTOR_CACHE_DIR=/opt/rfd4-build-tmp/inductor \
+    RFD4_ACCELERATOR="${ACCELERATOR}" TMPDIR=/opt/rfd4-build-tmp TORCHINDUCTOR_CACHE_DIR=/opt/rfd4-build-tmp/inductor \
         python /opt/rfd4/smoke_test.py
     rm -rf /opt/rfd4-build-tmp
     rfd4-generate --help > /dev/null

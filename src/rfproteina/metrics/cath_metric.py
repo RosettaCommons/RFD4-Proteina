@@ -32,8 +32,8 @@ from typing import Any, Literal
 
 import numpy as np
 import torch
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.utils.annotator import ensure_annotations
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.selection import get_residue_starts
 from atomworks.ml.transforms.atom_array import apply_and_spread_residue_wise
 from biotite.structure import AtomArray, AtomArrayStack, spread_residue_wise
@@ -225,7 +225,13 @@ def annotate_cath(atom_array: AtomArray, threads: int | None = None) -> dict[str
         cif_array = atom_array.copy()
         cif_array.set_annotation("occupancy", np.ones(cif_array.array_length(), dtype=np.float32))
         cif_array.set_annotation("b_factor", np.zeros(cif_array.array_length(), dtype=np.float32))
-        to_cif_file(cif_array, os.path.join(query_dir, "query.cif"), save_standard_annotations=False, extra_fields=[])
+        atom_array_to_file(
+            cif_array,
+            os.path.join(query_dir, "query.cif"),
+            config=CIFWriteConfig(
+                save_standard_annotations=False, extra_fields=[], include_entity_categories=True, id="query.cif"
+            ),
+        )
 
         query_db = os.path.join(tmpdir, "query_db")
         result_db = os.path.join(tmpdir, "result_db")

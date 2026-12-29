@@ -761,7 +761,7 @@ def _restage_internal_coord_cwi_per_group(generated_atom_array: AtomArray, refer
                 f"Skipping conditioned-reference re-staging for internal coord group {group_id}: NaN coords present."
             )
             continue
-        aligned, _ = struc.superimpose(generated, reference)
+        aligned = struc.superimpose(generated, reference).apply(reference)
         cwi[group_mask] = aligned
     SA_CWI.set_annotation(generated_atom_array, np.asarray(cwi, dtype=np.float32))
     return generated_atom_array

@@ -9,7 +9,7 @@ from atomworks.io.utils.atom_array_plus import as_atom_array_plus, stack_atom_ar
 from atomworks.io.utils.selection import get_residue_starts
 from atomworks.ml.transforms.dssp import SSEnum
 from atomworks.ml.utils.token import get_token_starts
-from biotite.structure import AtomArray, AtomArrayStack, annotate_sse, spread_residue_wise
+from biotite.structure import AtomArray, AtomArrayStack, PSeaElement, annotate_sse, spread_residue_wise
 
 from rfproteina.conditions import C_SEC
 from rfproteina.metrics import Metric
@@ -56,14 +56,12 @@ def annotate_secondary_structure(
     is_valid = np.zeros(n_residues, dtype=bool)
 
     try:
-        # P-SEA returns one code per residue in residue order, with ``''`` for
-        # non-AA / no-CA residues.
         psea_codes = annotate_sse(atom_array)
         if len(psea_codes) == n_residues:
-            sse[psea_codes == "a"] = SSEnum.HELIX
-            sse[psea_codes == "b"] = SSEnum.SHEET
-            sse[psea_codes == "c"] = SSEnum.LOOP
-            is_valid = psea_codes != ""
+            sse[psea_codes == PSeaElement.HELIX] = SSEnum.HELIX
+            sse[psea_codes == PSeaElement.STRAND] = SSEnum.SHEET
+            sse[psea_codes == PSeaElement.COIL] = SSEnum.LOOP
+            is_valid = psea_codes != PSeaElement.NONE
     except Exception:
         # P-SEA failed - return with all NONE values
         pass

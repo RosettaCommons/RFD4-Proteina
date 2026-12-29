@@ -23,13 +23,14 @@ import biotite.structure as struc
 import numpy as np
 import torch.distributed as dist
 from atomworks.constants import STANDARD_AA
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.config import ParseConfig
 from atomworks.io.parser import parse
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
 from atomworks.io.utils.bonds import hash_atom_array
 from atomworks.io.utils.chain import create_chain_id_generator
-from atomworks.io.utils.io_utils import CIFWriteConfig, _to_cif_or_bcif, to_cif_file, to_cif_string
+from atomworks.io.utils.io_utils import _to_cif_or_bcif
 from biotite.structure import AtomArray
 from biotite.structure.io.pdbx import CIFFile
 from biotite.structure.residues import apply_residue_wise, residue_iter, spread_residue_wise
@@ -654,7 +655,7 @@ class AF3Oracle(OracleMetric):
                 disambiguated_valid = self._renumber_res_ids_per_chain(disambiguated_valid)
 
             # Inline CIF in the manifest (avoid file I/O)
-            cif_string = to_cif_string(disambiguated_valid.copy(), config=CIFWriteConfig(id=job_name))
+            cif_string = atom_array_to_file(disambiguated_valid.copy(), config=CIFWriteConfig(id=job_name))
             # Batch-index prefix makes each dir unique so sibling benchmarks sharing a target can't collide.
             af3_output_dir = af3_outputs_root / f"{idx:04d}_{job_name}"
 
@@ -746,7 +747,7 @@ class AF3Oracle(OracleMetric):
             cif_path = self.refolded_cif_path(state.out_dir, state.example_id, state.save_id)
             cif_path.parent.mkdir(parents=True, exist_ok=True)
             try:
-                to_cif_file(align_atom_array_to_input_frame(predicted_atom_array), cif_path)
+                atom_array_to_file(align_atom_array_to_input_frame(predicted_atom_array), cif_path)
             except Exception as e:
                 logger.warning(f"Failed to save AF3 refolded CIF for {state.example_id}: {e}")
 
@@ -825,7 +826,7 @@ class AF3Oracle(OracleMetric):
                 extra_categories={"pdbx_audit_revision_history": {"revision_date": date.today().isoformat()}},
             )
             template_dict[chain_id] = {
-                "mmcif": to_cif_string(chain_atoms, config=config),
+                "mmcif": atom_array_to_file(chain_atoms, config=config),
                 "query_indices": query_indices,
                 "template_indices": query_indices,
             }

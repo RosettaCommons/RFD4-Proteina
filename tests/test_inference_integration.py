@@ -222,7 +222,7 @@ def _assert_coords_identical(cif_path_a: str, cif_path_b: str) -> None:
     assert (
         aa_a.coord.shape == aa_b.coord.shape
     ), f"Structures have different shapes: {aa_a.coord.shape} vs {aa_b.coord.shape}"
-    _, transform = struc.superimpose(aa_a, aa_b)
+    transform = struc.superimpose(aa_a, aa_b)
     aa_b_aligned = transform.apply(aa_b)
     np.testing.assert_allclose(
         aa_a.coord,
@@ -753,7 +753,7 @@ class TestEndToEndInference:
 
         # Superimpose output onto input using only the fixed region (residues 19-22)
         fixed_mask = (input_ca.res_id >= 19) & (input_ca.res_id <= 22)
-        _, transform = struc.superimpose(input_ca[fixed_mask], output_ca[fixed_mask])
+        transform = struc.superimpose(input_ca[fixed_mask], output_ca[fixed_mask])
 
         # Apply the same rigid-body transform to the full output
         output_ca_aligned = transform.apply(output_ca)

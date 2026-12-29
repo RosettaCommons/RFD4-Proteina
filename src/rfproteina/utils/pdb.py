@@ -48,7 +48,7 @@ from typing import Any
 
 import atomworks.io.transforms.atom_array as ta
 import numpy as np
-from atomworks.io.utils.io_utils import to_cif_file
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.ml.transforms.encoding import atom_array_from_encoding
 from biotite.structure import AtomArray
 
@@ -63,19 +63,10 @@ MAX_CHAINS = len(CHAIN_IDS)  # := 62.
 
 
 def _prepare_bondless_atom_array_for_cif(atom_array: AtomArray) -> AtomArray:
-    """Set label_entity_id so atomworks skips bond-based entity annotation.
-
-    atom37 dumps from training have no BondList; atomworks to_cif_file always
-    calls _ensure_label_entity_id, which otherwise invokes annotate_entities.
-    """
-    if "label_entity_id" in atom_array.get_annotation_categories():
-        return atom_array
-    unique_chains = np.unique(atom_array.chain_id)
-    entity_by_chain = {chain_id: i + 1 for i, chain_id in enumerate(unique_chains)}
-    atom_array.set_annotation(
-        "label_entity_id",
-        np.array([entity_by_chain[chain_id] for chain_id in atom_array.chain_id], dtype=np.int8),
-    )
+    """Keep parsed entity IDs and supply one per chain for bondless exports."""
+    if {"entity_id", "label_entity_id"}.isdisjoint(atom_array.get_annotation_categories()):
+        _, indices = np.unique(atom_array.chain_id, return_inverse=True)
+        atom_array.set_annotation("entity_id", (indices + 1).astype(str))
     return atom_array
 
 
@@ -221,7 +212,7 @@ def write_prot_to_pdb(
             chain_index=chain_index,
         )
         atom_array = _prepare_bondless_atom_array_for_cif(atom_array)
-        to_cif_file(atom_array, save_path, include_entity_categories=False)
+        atom_array_to_file(atom_array, save_path, config=CIFWriteConfig(id=os.path.basename(save_path)))
     else:
         raise ValueError(f"Invalid positions shape {prot_pos.shape}")
 

@@ -165,7 +165,7 @@ def permute_gt_subunits(
             if align:
                 # Fit each candidate on frame atoms, then transform only the scored atoms.
                 mobile = np.broadcast_to(xp, target.shape)
-                _, transform = superimpose(target[:, fit], mobile[:, fit])
+                transform = superimpose(target[:, fit], mobile[:, fit])
                 fitted = transform.apply(mobile[:, scored])
 
             # Minimize mean squared distance on score atoms; keep the first assignment on ties.

@@ -18,12 +18,12 @@ from typing import Any
 
 import numpy as np
 import yaml
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.io.config import PrepareConfig
 from atomworks.io.parser import parse, parse_atom_array
 from atomworks.io.transforms.atom_array import add_id_and_entity_annotations, add_iid_annotations
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import AtomArrayPlus, as_atom_array_plus, concatenate_atom_array_plus
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.conditions import C_CRD, C_IDX, ConditionBase
 
 from rfproteina.conditions import C_CATH, C_CENTROID, C_CRDGRP, C_IDXGRP, C_INTCRD
@@ -170,7 +170,7 @@ def _validate_structure_file_suffix(path: Path) -> None:
         raise ValueError(
             f"condition_spec inputs must be CIF or BinaryCIF (plain, gzip, or Zstandard), got {path}. PDB files don't "
             "reliably encode the bonds/formal charges the model consumes directly -- convert "
-            "with atomworks.io.parser.parse + to_cif_file, and manually audit the resulting "
+            "with atomworks.io.parser.parse + atom_array_to_file, and manually audit the resulting "
             "bonds/charges before using it."
         )
 
@@ -572,7 +572,16 @@ def write_condition_spec_cif(
         spec, spec_dir=spec_dir, example_id=example_id, validate=validate
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    to_cif_file(data["atom_array"], out_path, save_standard_annotations=True, chain_disambiguation="chain_iid")
+    atom_array_to_file(
+        data["atom_array"],
+        out_path,
+        config=CIFWriteConfig(
+            save_standard_annotations=True,
+            chain_disambiguation="chain_iid",
+            include_entity_categories=True,
+            id=Path(out_path).name,
+        ),
+    )
     return out_path
 
 

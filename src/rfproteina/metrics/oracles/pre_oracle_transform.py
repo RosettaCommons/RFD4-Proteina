@@ -192,7 +192,7 @@ def _rename_chains(atom_array: AtomArray, unavailable_chain_ids: set[str]) -> At
 def _reindex_identities(atom_array: AtomArray) -> AtomArray:
     """Rebuild the chain / pn_unit / molecule entity and instance ids of a combined array."""
     # Stale: written straight to the CIF if kept, and re-derived from chain_entity if not.
-    remove_annotations(atom_array, "label_entity_id")
+    remove_annotations(atom_array, "entity_id", "label_entity_id")
     atom_array = add_id_and_entity_annotations(atom_array)
     atom_array = add_chain_iid_annotation(atom_array)
     atom_array = add_pn_unit_iid_annotation(atom_array)

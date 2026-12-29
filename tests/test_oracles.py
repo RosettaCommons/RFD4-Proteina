@@ -22,7 +22,7 @@ import numpy as np
 import pytest
 import rootutils
 from atomworks.enums import ChainType
-from atomworks.io import parse
+from atomworks.io import CIFWriteConfig, atom_array_to_file, parse
 from atomworks.io.config import ParseConfig
 from atomworks.io.transforms.atom_array import (
     add_chain_iid_annotation,
@@ -32,7 +32,6 @@ from atomworks.io.transforms.atom_array import (
 )
 from atomworks.io.utils.annotator import ensure_annotations
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
-from atomworks.io.utils.io_utils import CIFWriteConfig, to_cif_string
 from atomworks.ml.conditions import C_CRD
 from biotite.structure import AtomArray
 from biotite.structure.io import pdbx
@@ -168,10 +167,10 @@ def lencapavir_design_with_covale() -> AtomArray:
 
 
 def test_renumber_emits_1_based_struct_conn_seq_ids(lencapavir_design_with_covale):
-    """Renumber + ``to_cif_string`` produces ``_struct_conn`` partner seq_ids in ``[1..len(chain)]``."""
+    """Renumber + ``atom_array_to_file`` produces ``_struct_conn`` partner seq_ids in ``[1..len(chain)]``."""
     aa = lencapavir_design_with_covale
     renumbered = AF3Oracle._renumber_res_ids_per_chain(aa)
-    cif_text = to_cif_string(renumbered.copy(), config=CIFWriteConfig(id="test"))
+    cif_text = atom_array_to_file(renumbered.copy(), config=CIFWriteConfig(id="test"))
 
     cif = pdbx.CIFFile.read(io.StringIO(cif_text))
     sc = cif.block["struct_conn"]
