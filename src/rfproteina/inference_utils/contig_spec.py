@@ -28,6 +28,7 @@ from atomworks.io.utils.atom_array_plus import (
 from atomworks.io.utils.chain import create_chain_id_generator
 from atomworks.io.utils.selection import get_residue_starts
 from atomworks.ml.utils.expandable_segment import insert_expandable_segment
+from biotite.structure import BondList
 
 # Snapshot value for `original_res_id` on expandable-segment atoms (§4.3.1). Chosen over a
 # small magic number (e.g. -100): real author-supplied res_ids are occasionally negative but
@@ -276,13 +277,13 @@ def _build_run_preserved_atoms(
     ``res_id`` to a fresh contiguous per-run counter starting at 1.
 
     Returns:
-      ``(preserved_atoms, original_res_id, token_offsets)``. ``token_offsets`` maps a
+      ``(preserved_atoms, source_indices, token_offsets)``. ``token_offsets`` maps a
       preserved-segment token's index within ``run.tokens`` to its local
       ``(start, end)`` atom-index range within ``preserved_atoms``. ``preserved_atoms``
       is ``None`` if the run has no preserved-segment tokens.
     """
     pieces: list[AtomArrayPlus] = []
-    original_res_id_pieces: list[np.ndarray] = []
+    source_indices_pieces: list[np.ndarray] = []
     token_offsets: dict[int, tuple[int, int]] = {}
     cursor = 0
     next_res_id = 1
@@ -314,7 +315,7 @@ def _build_run_preserved_atoms(
         segment.set_annotation("res_id", new_res_id)
 
         pieces.append(segment)
-        original_res_id_pieces.append(atom_array_in.res_id[selected].astype(np.int64))
+        source_indices_pieces.append(np.flatnonzero(selected))
         token_offsets[tok_idx] = (cursor, cursor + segment.array_length())
         cursor += segment.array_length()
         next_res_id += len(res_starts) - 1
@@ -322,8 +323,8 @@ def _build_run_preserved_atoms(
     if not pieces:
         return None, np.empty(0, dtype=np.int64), {}
     preserved_atoms = pieces[0] if len(pieces) == 1 else concatenate_atom_array_plus(pieces)
-    original_res_id = np.concatenate(original_res_id_pieces)
-    return preserved_atoms, original_res_id, token_offsets
+    source_indices = np.concatenate(source_indices_pieces)
+    return preserved_atoms, source_indices, token_offsets
 
 
 def _next_preserved_token_idx(tokens: list, tok_idx: int) -> int | None:
@@ -343,10 +344,10 @@ def _process_run(
     atom_array_in: AtomArrayPlus,
     run: ChainRun,
     run_preserved_atoms: AtomArrayPlus | None,
-    run_original_res_id: np.ndarray,
+    run_source_indices: np.ndarray,
     token_offsets: dict[int, tuple[int, int]],
     assembled: AtomArrayPlus | None,
-    original_res_id: np.ndarray,
+    source_indices: np.ndarray,
 ) -> tuple[AtomArrayPlus, np.ndarray]:
     """Merge one chain-run's preserved atoms (if any) onto ``assembled``, then insert its
     expandable segments (§4.3, part b: "expand").
@@ -388,7 +389,7 @@ def _process_run(
                 on_annotation_mismatch_policy="raise",
             )
         )
-        original_res_id = np.concatenate([original_res_id, run_original_res_id])
+        source_indices = np.concatenate([source_indices, run_source_indices])
     run_tail = run_start + (run_preserved_atoms.array_length() if run_preserved_atoms is not None else 0)
 
     # Live offsets: global (not run-local) positions of each preserved token's
@@ -430,7 +431,7 @@ def _process_run(
             insert_position = run_tail
 
         first_expandable_in_run = False
-        original_res_id = np.insert(original_res_id, insert_position, EXPANDABLE_SEGMENT_RES_ID_SENTINEL)
+        source_indices = np.insert(source_indices, insert_position, -1)
         live_offsets = {
             i: (s + 1 if s >= insert_position else s, e + 1 if e >= insert_position else e)
             for i, (s, e) in live_offsets.items()
@@ -445,7 +446,7 @@ def _process_run(
         _ensure_res_name_width(assembled, len(name))
         assembled.res_name[insert_position] = name
 
-    return assembled, original_res_id
+    return assembled, source_indices
 
 
 def _shift_chain_res_ids_to_start_at_one(assembled: AtomArrayPlus) -> None:
@@ -525,35 +526,35 @@ def apply_contig(atom_array_in: AtomArrayPlus, contig: str) -> tuple[AtomArrayPl
         )
 
     assembled: AtomArrayPlus | None = None
-    original_res_id = np.empty(0, dtype=np.int64)
+    source_indices = np.empty(0, dtype=np.int64)
     pending_runs: list[tuple[ChainRun, np.ndarray, dict[int, tuple[int, int]]]] = []
 
     for run in chain_runs:
         # Build preserved atoms first: its per-token "matched no atoms" check gives a much
         # clearer error for a typo'd chain id/res_id than `_anchor_chain_type` indexing an
         # empty chain-id mask would.
-        run_preserved_atoms, run_original_res_id, token_offsets = _build_run_preserved_atoms(atom_array_in, run)
+        run_preserved_atoms, run_source_indices, token_offsets = _build_run_preserved_atoms(atom_array_in, run)
 
         if assembled is None and run_preserved_atoms is None:
             # Wholly-expandable run with no preserved atoms of its own, and nothing built yet
             # to derive a new chain's sentinel schema from -- look ahead instead of bootstrapping
             # from a throwaway copy of atom_array_in.
-            pending_runs.append((run, run_original_res_id, token_offsets))
+            pending_runs.append((run, run_source_indices, token_offsets))
             continue
 
-        assembled, original_res_id = _process_run(
-            atom_array_in, run, run_preserved_atoms, run_original_res_id, token_offsets, assembled, original_res_id
+        assembled, source_indices = _process_run(
+            atom_array_in, run, run_preserved_atoms, run_source_indices, token_offsets, assembled, source_indices
         )
         unblocked_run_len = assembled.array_length()
-        for pending_run, pending_original_res_id, pending_token_offsets in pending_runs:
-            assembled, original_res_id = _process_run(
+        for pending_run, pending_source_indices, pending_token_offsets in pending_runs:
+            assembled, source_indices = _process_run(
                 atom_array_in,
                 pending_run,
                 None,
-                pending_original_res_id,
+                pending_source_indices,
                 pending_token_offsets,
                 assembled,
-                original_res_id,
+                source_indices,
             )
         if pending_runs:
             # Pending runs just got appended after the run that unblocked them -- move them
@@ -562,7 +563,7 @@ def apply_contig(atom_array_in: AtomArrayPlus, contig: str) -> tuple[AtomArrayPl
                 [np.arange(unblocked_run_len, assembled.array_length()), np.arange(unblocked_run_len)]
             )
             assembled = assembled[reorder]
-            original_res_id = original_res_id[reorder]
+            source_indices = source_indices[reorder]
         pending_runs = []
 
     assert assembled is not None  # guaranteed by the no-preserved-segments check above
@@ -570,6 +571,24 @@ def apply_contig(atom_array_in: AtomArrayPlus, contig: str) -> tuple[AtomArrayPl
     # Offset each chain so its res_id starts at 1 (a leading expandable sentinel otherwise sits
     # at res_id 0 -- see `_shift_chain_res_ids_to_start_at_one`).
     _shift_chain_res_ids_to_start_at_one(assembled)
+    # Slicing each chain separately drops interchain bonds. Restore only
+    # existing bonds whose two endpoints survived, before deriving molecule IDs.
+    retained = source_indices >= 0
+    original_res_id = np.full(len(source_indices), EXPANDABLE_SEGMENT_RES_ID_SENTINEL, dtype=np.int64)
+    original_res_id[retained] = atom_array_in.res_id[source_indices[retained]]
+    if atom_array_in.bonds is not None:
+        bonds = atom_array_in.bonds.as_array()
+        interchain = atom_array_in.chain_id[bonds[:, 0]] != atom_array_in.chain_id[bonds[:, 1]]
+        if interchain.any():
+            output_indices = np.full(atom_array_in.array_length(), -1, dtype=np.int64)
+            output_indices[source_indices[retained]] = np.flatnonzero(retained)
+            links = bonds[interchain]
+            endpoints = output_indices[links[:, :2]]
+            keep = (endpoints >= 0).all(axis=1)
+            if keep.any():
+                restored = np.column_stack((endpoints[keep], links[keep, 2]))
+                assembled.bonds = assembled.bonds.merge(BondList(assembled.array_length(), restored))
+
     # Insertion can renumber IDs on the partial assembly before later runs are
     # appended with their original IDs. Recompute on the final bond graph so
     # IDs reflect the assembled structure rather than the intermediate pieces.

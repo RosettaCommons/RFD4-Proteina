@@ -203,3 +203,46 @@ def test_separate_contig_chains_keep_distinct_molecule_ids(lysozyme, contig):
         assert all(len(group) == 1 for group in groups)
         assert len(set.union(*groups)) == len(groups)
     np.testing.assert_array_equal(source.molecule_iid, before)
+
+
+@pytest.mark.parametrize(
+    "contig",
+    [
+        "A1-21, /0, B1-30",
+        "50-120, /0, A1-21, /0, B1-30",
+        "A1-10, /0, B1-10",
+        "B1-30, /0, A8-19",
+        "B1-30, /0, A1-21",
+    ],
+)
+def test_contig_preserves_surviving_cross_chain_bonds(two_chain_complex, contig):
+    """Keep input interchain bonds exactly when both endpoints are selected."""
+    from biotite.structure import BondType
+
+    def sulfur(atoms, chain, residue):
+        indices = np.flatnonzero((atoms.chain_id == chain) & (atoms.res_id == residue) & (atoms.atom_name == "SG"))
+        return int(indices.item())
+
+    # The parser can omit disulfides. Supply the two documented 1MSO links explicitly.
+    source = two_chain_complex.copy()
+    links = [(7, 7), (20, 19)]
+    for a, b in links:
+        source.bonds.add_bond(sulfur(source, "A", a), sulfur(source, "B", b), BondType.SINGLE)
+    original = source.bonds.as_array().copy()
+    assembled, original_ids = apply_contig(source, contig)
+
+    def endpoint(i):
+        return (str(assembled.chain_id[i]), int(original_ids[i]), str(assembled.atom_name[i]))
+
+    actual = []
+    for left, right, kind in assembled.bonds.as_array():
+        if assembled.chain_id[left] != assembled.chain_id[right]:
+            actual.append((*sorted((endpoint(left), endpoint(right))), int(kind)))
+            assert assembled.molecule_iid[left] == assembled.molecule_iid[right]
+    expected = [
+        (("A", a, "SG"), ("B", b, "SG"), int(BondType.SINGLE))
+        for a, b in links
+        if a in original_ids[assembled.chain_id == "A"] and b in original_ids[assembled.chain_id == "B"]
+    ]
+    assert sorted(actual) == expected
+    np.testing.assert_array_equal(source.bonds.as_array(), original)
