@@ -183,26 +183,59 @@
     <br><br>
     <hr class="green-rule">
     <h6>Quickstart</h6>
-    <p>Use a fresh Python 3.12 environment and an NVIDIA GPU with a driver compatible with <strong>CUDA 12 or CUDA 13</strong>.</p>
+    <div class="browser-options">
+      <div>
+        <h2>Try it in your browser</h2>
+        <p>No Python installation required.</p>
+      </div>
+      <div>
+        <a href="https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu">Hugging Face ZeroGPU &rarr;</a>
+        <p>Sign in to use your hosted GPU quota. SecureDNA screens inputs and designs.</p>
+      </div>
+      <div>
+        <a href="https://web.rfd4-proteina.org/">Local WebGPU &rarr;</a>
+        <p>Run on your own GPU in Chrome or Edge. The first visit downloads about 330 MB of weights.</p>
+      </div>
+    </div>
     <div class="split-grid">
       <article class="split-card split-method">
         <h2 class="split-card-title">Install RFD4-Proteina</h2>
-        <p>Install from PyPI (recommended):</p>
-        <pre class="bibtex syntax"><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;rfd4-proteina[all-cuda13]&quot;</span><span class="w"> </span>-U</code></pre>
+        <p>Use Linux x86_64 and a <a href="latest/installation.html#supported-hardware">supported NVIDIA GPU</a>. Start with Python 3.12 for PyPI 0.0.3.</p>
+        <div class="command-head">
+          <h3 class="quickstart-step">CUDA 13 &middot; pip</h3>
+          <button type="button" class="copy-btn" onclick="copyText('install-cu13', this)" aria-label="Copy CUDA 13 commands">Copy</button>
+        </div>
+        <pre id="install-cu13" class="bibtex syntax"><code class="language-bash">python -m pip install torch==2.14.1 \
+    --index-url https://download.pytorch.org/whl/cu132
+python -m pip install <span class="s2">"rfd4-proteina[all-cuda13]"</span></code></pre>
         <details class="quickstart-details">
-          <summary>Install the latest code from GitHub</summary>
-        <pre class="bibtex syntax"><code class="language-bash">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/RosettaCommons/RFD4-Proteina.git
-<span class="nb">cd</span><span class="w"> </span>RFD4-Proteina
-pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[all-cuda13]&quot;</span></code></pre>
+          <summary>CUDA 12 &middot; pip</summary>
+          <pre id="install-cu12" class="bibtex syntax"><code class="language-bash">python -m pip install torch==2.14.1 \
+    --index-url https://download.pytorch.org/whl/cu126
+python -m pip install <span class="s2">"rfd4-proteina[all-cuda12]"</span></code></pre>
+          <button type="button" class="copy-btn" onclick="copyText('install-cu12', this)">Copy CUDA 12 commands</button>
         </details>
-        <p>These commands use CUDA 13. For CUDA 12, use <code>all-cuda12</code> with the matching PyTorch wheels; see the <a href="latest/quickstart.html#quickstart-pip">CUDA 12 installation instructions</a>.</p>
-        <p class="split-card-link"><a href="latest/quickstart.html">Quickstart</a> &middot; <a href="latest/installation.html">Full installation guide</a></p>
+        <details class="quickstart-details">
+          <summary>From source &middot; Python 3.12, 3.13 or 3.14</summary>
+          <pre id="install-source" class="bibtex syntax"><code class="language-bash">git clone https://github.com/RosettaCommons/RFD4-Proteina.git
+<span class="nb">cd</span> RFD4-Proteina
+make setup
+source .venv/bin/activate</code></pre>
+          <button type="button" class="copy-btn" onclick="copyText('install-source', this)">Copy setup commands</button>
+          <p>Setup defaults to CUDA 13 and Python 3.12. See the <a href="latest/installation.html#native-python-installation">source installation guide</a> for other versions.</p>
+        </details>
+        <p class="split-card-link"><a href="latest/quickstart.html#quickstart-pip">PyPI quickstart</a> &middot; <a href="latest/installation.html">Full installation guide</a></p>
       </article>
       <article class="split-card split-wetlab">
         <h2 class="split-card-title">Hugging Face Diffusers</h2>
-        <h3 class="quickstart-step">1. Install &middot; Terminal</h3>
-        <pre class="bibtex syntax"><code class="language-bash">pip<span class="w"> </span>install<span class="w"> </span>diffusers<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>git+https://huggingface.co/nvidia/RFD4-Proteina-prep</code></pre>
+        <p>Diffusers 0.44.0 includes <a href="https://huggingface.co/docs/diffusers/main/en/api/pipelines/rfd4_proteina">RFD4ProteinaPipeline</a>. Use the source environment or a fresh one with matching PyTorch wheels.</p>
+        <div class="command-head">
+          <h3 class="quickstart-step">1. Install &middot; Terminal</h3>
+          <button type="button" class="copy-btn" onclick="copyText('install-diffusers', this)" aria-label="Copy Diffusers commands">Copy</button>
+        </div>
+        <pre id="install-diffusers" class="bibtex syntax"><code class="language-bash">python -m pip install <span class="s2">"uv&gt;=0.13.4"</span>
+uv pip install <span class="s2">"diffusers&gt;=0.44.0"</span> <span class="s2">"accelerate&gt;=1.0"</span> \
+    git+https://huggingface.co/nvidia/RFD4-Proteina-prep@9c97430aa84dafde140e890ef6a6aee8cc714734</code></pre>
         <p>Start with an <a href="latest/how-to/input_prep/index.html">annotated CIF</a>, or <a href="latest/how-to/input_prep/yaml-json.html#using-a-spec-with-diffusers">convert a YAML/JSON condition spec to an annotated CIF</a> first.</p>
         <details class="quickstart-details">
           <summary>Show Python example</summary>
@@ -739,7 +772,9 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
           <li><a href="https://github.com/RosettaCommons/RFD4-Proteina" target="_blank" rel="noopener noreferrer">Code on GitHub</a>: inference, reward-guided search, training, and evaluation.</li>
           <li><a href="https://huggingface.co/nvidia/RFD4-Proteina" target="_blank" rel="noopener noreferrer">Weights on Hugging Face</a>.</li>
           <li><a href="latest/index.html">Documentation</a>: inputs, running, search, metrics, and the API reference.</li>
-          <li><a href="leaderboard.html">Benchmarks</a> for arbitrary views on the underlying data sources.</li>
+          <li><a href="https://huggingface.co/nvidia/RFD4-Proteina-Diffusers">Diffusers pipeline</a> and example files.</li>
+          <li><a href="https://huggingface.co/datasets/nvidia/RFD4-Proteina">Datasets on Hugging Face</a>.</li>
+          <li><a href="leaderboard.html">Benchmarks</a> by task and target.</li>
         </ul>
       </article>
     </div>
@@ -752,7 +787,7 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
             <article class="citation-card">
                 <div class="citation-head">
                     <h3 class="citation-card-title">RFD4-Proteina:</h3>
-                    <button class="copy-btn" type="button" onclick="copyBibtex('bibtex-rfd4', this)">Copy BibTeX</button>
+                    <button class="copy-btn" type="button" onclick="copyText('bibtex-rfd4', this)">Copy BibTeX</button>
                 </div>
                 <pre id="bibtex-rfd4" class="bibtex">@article{corley2026rfd4proteina,
   title        = {Biomolecular design through latent reasoning with {RFD4-Proteina}},

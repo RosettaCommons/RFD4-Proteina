@@ -1,11 +1,14 @@
-// Light/dark theme toggle and the BibTeX copy button.
+// Copy installation commands and citations without their syntax highlighting.
 
-function copyBibtex(id, btn) {
+function copyText(id, btn) {
   var text = document.getElementById(id).textContent;
+  var label = btn.textContent;
   var done = function () {
+    btn.disabled = true;
     btn.textContent = "Copied!";
     setTimeout(function () {
-      btn.textContent = "Copy BibTeX";
+      btn.textContent = label;
+      btn.disabled = false;
     }, 2000);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -21,7 +24,8 @@ function fallbackCopy(text, done) {
   ta.style.opacity = "0";
   document.body.appendChild(ta);
   ta.select();
-  document.execCommand("copy");
+  var copied = document.execCommand("copy");
   document.body.removeChild(ta);
-  done();
+  if (copied) done();
+  else window.prompt("Copy the selected text", text);
 }

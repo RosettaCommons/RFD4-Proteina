@@ -70,6 +70,36 @@ Both demos work in your browser without installing Python.
 
 ## Install
 
+Choose [pip](#quick-start-with-pip) for the CLI and Python package,
+[GitHub](#install-from-source) for the full examples and development tools, or
+[Diffusers](#hugging-face-diffusers) for an existing Hugging Face project.
+
+### Quick start with pip
+
+Start in a fresh Python 3.12 environment on Linux with pip 26.2.2 or newer.
+Choose one pair of commands. The first selects PyTorch for your driver, and
+the second installs matching CUDA operators.
+
+**CUDA 13**
+
+```bash
+python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu132
+python -m pip install "rfd4-proteina[all-cuda13]"
+```
+
+**CUDA 12**
+
+```bash
+python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+python -m pip install "rfd4-proteina[all-cuda12]"
+```
+
+Run `python -m pip check` to verify the environment. The
+[PyPI quickstart](https://rfd4-proteina.org/latest/quickstart.html#quickstart-pip)
+also covers upgrading older pip versions and installing with `uv`.
+
+### Install from source
+
 Clone the repository and run `make setup` on a [supported machine](#system-requirements).
 
 ```bash
@@ -107,54 +137,23 @@ with an account that has access. For interactive login on a fresh checkout, run
 `bash setup.sh --skip-weights`, activate `.venv`, log in, then run `bash setup.sh --native`.
 Public repositories need no authentication.
 
-### Quick start with pip
+### Hugging Face Diffusers
 
-This example uses Python 3.12 on Linux x86_64. Older pip releases still
-trust the compromised eMudhra/emSign CA (October 2026), so the first command installs pip 26.2.2 from a
-hash-pinned URL before downloading `uv`.
-
-```bash
-pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
-pip install "uv>=0.13.4"            # or: curl -LsSf https://astral.sh/uv/install.sh | sh
-uv venv --python 3.12 && source .venv/bin/activate
-```
-
-Choose **one** command for your driver. The package extra selects the CUDA operators,
-and `--torch-backend` selects the matching PyTorch build.
+[RFD4ProteinaPipeline](https://huggingface.co/docs/diffusers/main/en/api/pipelines/rfd4_proteina)
+ships in Diffusers 0.44.0. Install it in a fresh environment with matching
+PyTorch wheels, or add it to the source environment above. The pinned prep
+package shares AtomWorks 3.1 and Biotite 2 with this checkout.
 
 ```bash
-# CUDA 13
-uv pip install --torch-backend cu132 "rfd4-proteina[all-cuda13]"
+python -m pip install "uv>=0.13.4"
+uv pip install "diffusers>=0.44.0" "accelerate>=1.0" \
+    git+https://huggingface.co/nvidia/RFD4-Proteina-prep@9c97430aa84dafde140e890ef6a6aee8cc714734
 ```
 
-```bash
-# CUDA 12
-uv pip install --torch-backend cu126 "rfd4-proteina[all-cuda12]"
-```
-
-With the package installed, try the PD-L1 binder example.
-
-```bash
-curl -LO https://raw.githubusercontent.com/RosettaCommons/RFD4-Proteina/main/docs/examples/inputs/5o45_cropped.cif.zst
-cat > binder.yaml <<'EOF'
-binder:
-  input: 5o45_cropped.cif.zst
-  contig: "50-120, /0, A17-131"
-  conditions: {C_CRDGRP: {1: [{select: "sel('A/*/*/[N,CA,C,O]')"}]},
-               C_SEQ: {true: [{select: "sel('A')"}]}}
-EOF
-rfd4-generate inference_experiment=quickstart inputs=binder.yaml out_dir=./runs/first
-```
-
-The `quickstart` preset skips scoring and the `torch.compile` warm-up so a first run finishes quickly; drop it for larger runs.
-
-The environment is about 7 GB, mostly PyTorch and the CUDA libraries. `uv` downloads in parallel and caches wheels, so it installs in
-about two minutes on a fresh cluster node where plain `pip` takes about ten; `pip install` works too, only more slowly.
-
-The model can also be run as a Hugging Face Diffusers pipeline. The [quickstart](https://rfd4-proteina.org/latest/quickstart.html) covers all three routes in order: GitHub clone, PyPI and Diffusers.
-
-The CUDA extra also installs the fused cuEquivariance kernels the model loads, so use it even if you skip metrics. Add `inference_backend=bioir` to use the BioIR runtime (included in `all-cuda13`). `all-cuda12` and the plain package
-use the native runtime. If `pip` cannot see a very recent release, retry with `--no-cache-dir`.
+See the [Diffusers quickstart](https://rfd4-proteina.org/latest/quickstart.html#quickstart-diffusers)
+for a complete Python example. For the CLI, the
+[backend guide](https://rfd4-proteina.org/latest/how-to/advanced/backends.html)
+explains when automatic selection uses BioIR or native PyTorch.
 
 For the single-worker Docker/Kubernetes API, see the [deployment guide](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/deploy/README.md).
 
@@ -222,7 +221,7 @@ For a native local checkpoint, set `hf_ckpt_path=null`,
 | [Partial diffusion and inverse folding](https://rfd4-proteina.org/latest/how-to/partial-diffusion.html) | Refining an existing structure or redesigning its sequence while keeping the backbone fixed. |
 | [Reward-guided search](https://rfd4-proteina.org/latest/how-to/search.html) | Beam search with structure prediction scores and custom metrics. |
 | [Scoring and refolding](https://rfd4-proteina.org/latest/how-to/evaluate-with-metrics.html) | Evaluating generated structures with `rfd4-evaluate`. |
-| [Inference backends](https://rfd4-proteina.org/latest/how-to/advanced/backends.html) | Native PyTorch with or without `torch.compile`, and the optional BioIR runtime for CUDA 13. |
+| [Inference backends](https://rfd4-proteina.org/latest/how-to/advanced/backends.html) | Automatic selection, native PyTorch and BioIR compatibility. |
 | [Training and fine-tuning](https://rfd4-proteina.org/latest/contributing/developer-guide.html) | Training commands and datasets, which are downloaded separately from the model weights. |
 
 ## Tutorials

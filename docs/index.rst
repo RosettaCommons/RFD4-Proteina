@@ -34,7 +34,7 @@ RFD4-Proteina
 
    <a class="wf-card-primary" href="quickstart.html">
      <span class="wf-card-title">Quickstart &rarr;</span>
-     <span class="wf-card-body">Install, then generate your first designs on a GPU.</span>
+     <span class="wf-card-body">Try ZeroGPU or WebGPU, install the Python package, or use Diffusers.</span>
    </a>
 
    <div class="wf-cards">

@@ -20,14 +20,36 @@ html[data-theme="dark"] #nutshell .split-card li strong { color: #a6bfe5; }
 .jump-arrow { white-space: nowrap; }
 #reasoning-shared, #recycling-examples, #val_pte, #val_idr { scroll-margin-top: 90px; }
 
-/* Static syntax highlighting for the quickstart's shell and Python examples. */
+/* Browser demos and install options */
+.browser-options {
+  display: grid;
+  grid-template-columns: 0.9fr 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 22px;
+  padding: 22px 0;
+  border-block: 1px solid var(--hair);
+  text-align: left;
+}
+.browser-options h2, .browser-options a { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; text-align: left; }
+.browser-options p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; text-align: left; }
+@media (max-width: 800px) {
+  .browser-options { grid-template-columns: 1fr; gap: 16px; }
+}
 #quickstart .split-grid { align-items: start; }
+#quickstart .split-card { min-width: 0; }
+#quickstart .command-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
+#quickstart .command-head h3 { margin: 0; }
+#quickstart .copy-btn { min-height: 32px; width: auto; }
+#quickstart pre.syntax code.language-bash { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #quickstart pre.syntax code.language-bash { font-size: 0.74rem; }
+}
 #quickstart .quickstart-details { margin: 16px 0; border-top: 1px solid var(--hair); padding-top: 12px; }
 #quickstart .quickstart-details > summary { cursor: pointer; color: var(--accent); font-size: 15px; font-weight: 600; text-align: left; }
 #quickstart .quickstart-details > summary:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px; border-radius: 2px; }
 #quickstart .quickstart-details[open] > summary { margin-bottom: 12px; }
 #quickstart .quickstart-step { margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; }
-#quickstart pre.syntax { padding: 16px; line-height: 1.7; color: var(--ink); tab-size: 4; }
+#quickstart pre.syntax { padding: 16px; line-height: 1.7; color: var(--ink); tab-size: 4; text-align: left; }
 #quickstart pre.syntax code { padding: 0; background: none; color: inherit; font: inherit; white-space: pre; }
 .syntax .k, .syntax .kn, .syntax .ow, .syntax .nb { color: #754292; }
 .syntax .s, .syntax .s1, .syntax .s2 { color: #186c70; }

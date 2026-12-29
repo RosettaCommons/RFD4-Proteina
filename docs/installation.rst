@@ -9,7 +9,7 @@ Prerequisites
 -------------
 
 * Linux x86_64, ``git``, and ``curl``.
-* Python 3.12 
+* Python 3.12, 3.13 or 3.14 from source. Use Python 3.12 for PyPI 0.0.3.
 * An NVIDIA GPU and a driver compatible with CUDA 12 or CUDA 13. See :ref:`supported-hardware`.
 * A C++ compiler and the matching CUDA 12 or 13 development toolkit (``nvcc``) only if building TMol from source.
 * Enough storage for the Python environment and configured released model weights.
@@ -57,8 +57,10 @@ Clone and run setup:
    cd RFD4-Proteina
    make setup
 
-This creates ``.venv`` and installs the dependencies declared in ``pyproject.toml``,
-including CUDA metrics and TMol 0.2.0. It downloads the configured released model
+Setup creates ``.venv`` with Python 3.12 by default. To choose another supported version
+when creating the environment, run e.g. ``RFD4_PYTHON=3.14 make setup``.
+It installs the CUDA 13 dependencies from ``pyproject.toml``, including TMol 1.2 or newer.
+It downloads the configured released model
 weights and configures ``DATA_PATH`` for checkpoints and optional data. It also downloads the two validation
 benchmark sets (about 63 MB) from Hugging Face into ``data/benchmarks/``; use ``bash setup.sh --skip-benchmarks`` to skip them.
 Use ``bash setup.sh --skip-weights`` for an environment-only install.
@@ -83,8 +85,7 @@ from a hash-pinned URL before anything else is downloaded:
    source .venv/bin/activate
    python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
    python -m pip install "uv>=0.13.4"
-   uv pip install --build-constraint <(printf 'torch==2.14.1\n') \
-       --torch-backend cu132 -e '.[all-cuda13]'
+   uv pip install --torch-backend cu132 -e '.[all-cuda13]'
    python -m pip check
    export DATA_PATH="${DATA_PATH:-$PWD/data_path}"
    ./scripts/download_assets.sh "$DATA_PATH" --skip-of3
@@ -95,13 +96,11 @@ For **CUDA 12**, replace the ``uv pip install`` command above with:
 
 .. code-block:: bash
 
-   uv pip install --no-sources --torch-backend cu126 -e '.[all-cuda12]'
+   uv pip install --torch-backend cu126 -e '.[all-cuda12]'
 
-Use only one CUDA extra in an environment. Both profiles support generation and
-metrics; the optional BioIR backend requires CUDA 13.
-
-Setup reads the Torch requirement from ``pyproject.toml`` and keeps the qualified
-Torch 2.14 runtime when installing binary metric packages.
+Install one CUDA extra per environment. Both profiles include TMol and
+cuEquivariance. To use Diffusers in the same environment, follow the
+:ref:`Diffusers quickstart <quickstart-diffusers>`.
 
 The installed commands ``rfd4-generate``, ``rfd4-evaluate``,
 ``rfd4-train``, and ``rfd4-train-ae`` use their Python environment
@@ -113,42 +112,39 @@ Hydra configs and monomer example inputs; clone the repository for the benchmark
 sets. A wheel install reads local environment files from the working directory;
 an editable install reads them from the checkout root.
 
-AtomWorks is installed from the project metadata. The base package runs generation with the
-default metrics. There are two extras; pick the one that matches your driver, because it selects the
-TMol and cuEquivariance operator wheels (``tmol-ops-cu12`` or ``tmol-ops-cu13``).
+Package extras
+~~~~~~~~~~~~~~
+
+The base package includes AtomWorks 3.1, Biotite 2 and PyTorch. Choose a profile
+for the machine where the package will run.
 
 .. list-table::
    :header-rows: 1
    :widths: 24 76
 
-   * - Extra
+   * - Source extra
      - Adds
-   * - (none)
-     - Generation, evaluation with the default metrics, Hugging Face checkpoints. Runs without the fused cuEquivariance
-       kernels, so use a CUDA extra for speed.
-   * - ``all-cuda13``
-     - TMol with ``tmol-ops-cu13``, the fused cuEquivariance and CUTLASS DSL kernels, PoseBusters, the training and
-       analysis tools (matplotlib, scikit-learn, boto3) and the BioIR runtime for ``inference_backend=bioir``.
+   * - ``metrics``
+     - TMol 1.2 or newer and PoseBusters, without CUDA operators.
    * - ``all-cuda12``
-     - The same with ``tmol-ops-cu12`` and the CUDA 12 cuEquivariance operators, without BioIR (CUDA 13 only).
+     - Metrics, analysis tools, TMol and cuEquivariance operators for CUDA 12.
+   * - ``all-cuda13``
+     - The same tools for CUDA 13, plus CUTLASS DSL and BioIR.
+   * - ``api``
+     - FastAPI and Uvicorn for the HTTP service.
+   * - ``docs``
+     - Sphinx and the documentation theme, parsers and extensions.
 
-For example ``uv pip install "rfd4-proteina[all-cuda13]"``. System drivers and external metric tools are
-configured separately.
+See :doc:`how-to/advanced/backends` for BioIR compatibility and automatic runtime
+selection. System drivers and external metric tools are configured separately.
 
 TMol devices
 ~~~~~~~~~~~~
 
-TMol metrics default to ``device="cuda"``. Install ``tmol[cu12]>=0.2.0`` or
-``tmol[cu13]>=0.2.0`` for the selected CUDA major; the nonexistent package names
-``tmol-ops-cuda12`` and ``tmol-ops-cuda13`` are not valid. Missing CUDA operators
-raise an actionable error and never route automatically to CPU. Use
-``device="cpu"`` to request CPU scoring explicitly. TMol's build-time headers do
-not change RFProteina's qualified Torch 2.14 runtime.
-
-Torch 2.14.1 resolves for cu126 (the CUDA 12 profile; PyTorch publishes no cu128/cu129
-wheels for 2.14) and for both cu130 and cu132 on CUDA 13. ``make setup`` and the Apptainer
-recipes use cu132; the Docker image uses cu130. A successful install does not by itself
-qualify RFProteina generation, reward, or relaxation.
+TMol metrics default to ``device="cuda"``. The CUDA profiles install
+``tmol[cu12]`` or ``tmol[cu13]`` with matching operator wheels.
+Set ``device="cpu"`` explicitly for CPU scoring. Missing CUDA operators raise
+an error. A successful dependency check alone cannot verify GPU execution.
 
 Deployment options
 ~~~~~~~~~~~~~~~~~~
@@ -162,13 +158,13 @@ Deployment options
      - Notes
    * - Workstation or cluster node, CUDA 13 driver
      - ``make setup``
-     - Default. Torch 2.14.1/cu132, ``all-cuda13`` extra. Creates ``.venv`` and caches the weights.
+     - Default. Uses cu132 and ``all-cuda13``, creates ``.venv`` and caches weights.
    * - CUDA 12 driver
-     - ``uv pip install --no-sources --torch-backend cu126 -e '.[all-cuda12]'``
-     - Torch 2.14.1/cu126 (PyTorch publishes no cu128/cu129 wheels for 2.14).
+     - ``uv pip install --torch-backend cu126 -e '.[all-cuda12]'``
+     - Uses the CUDA 12.6 PyTorch wheels.
    * - CPU only
-     - ``uv pip install --no-sources --torch-backend cpu -e .``
-     - Preprocessing and explicit CPU metrics; no CUDA operators installed.
+     - ``uv pip install --torch-backend cpu -e '.[metrics]'``
+     - Preprocessing and explicit CPU metrics.
    * - Docker
      - ``docker build --build-arg RFD4_ACCELERATOR=cu13|cu12|cpu .``
      - Application image, see below. Needs only the NVIDIA driver and container toolkit on the host.
@@ -176,12 +172,8 @@ Deployment options
      - ``apptainer build rfd4.sif docker-daemon://rfd4-proteina:cu13``
      - Convert the Docker image; pass ``--nv`` at run time.
    * - PyPI
-     - ``uv pip install rfd4-proteina``
-     - Add the ``all-cuda12`` or ``all-cuda13`` extra to match the driver. ``uv`` is about five times faster than ``pip`` for this environment; ``pip install`` also works.
-
-The CUDA profiles accept cuEquivariance 0.13.x and TMol 0.2.x with the CUDA-major operator package; the container images pin the exact versions.
-Linux x86_64 is the qualified platform; the pinned wheels also exist for aarch64 but are not
-qualified. The optional BioIR backend is a separate runtime that these installs do not include yet.
+     - :ref:`PyPI quickstart <quickstart-pip>`
+     - Choose the pair of commands for your driver.
 
 Docker
 ~~~~~~
@@ -212,8 +204,8 @@ be selected explicitly:
      - ``.[all-cuda12]``, Torch cu126
      - ``tmol-ops-cu12``, cuEquivariance cu12
    * - ``cpu``
-     - no metrics extra, Torch cpu
-     - none; explicit CPU metrics only
+     - ``.[metrics]``, Torch cpu
+     - TMol CPU operators only
 
 Everything resolves from public PyPI and the public PyTorch index. The build passes
 ``--no-sources``, so ``[tool.uv.sources]`` in ``pyproject.toml`` is ignored and no Git or
@@ -222,9 +214,8 @@ TMol and its operator packages are installed from published wheels only, never b
 source. CUDA libraries come from the PyTorch wheels, so the image uses a slim Python base
 rather than a CUDA base image. Dependencies are installed before the source is copied, so
 rebuilding after a code change reuses the cached dependency layer. The image does not silently
-fall back to CPU. The ``cu13`` profile additionally installs ``bionemo-ir`` from PyPI at the version
-``pyproject.toml`` pins; ``cu12`` and ``cpu`` stay on the native runtime. See
-:doc:`how-to/advanced/backends` for what BioIR does and does not support.
+fall back to CPU. The CUDA 13 image includes BioIR. See
+:doc:`how-to/advanced/backends` for the runtime compatibility checks.
 
 Mount the Hugging Face cache and output directory when running a released checkpoint:
 

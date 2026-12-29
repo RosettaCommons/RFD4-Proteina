@@ -29,7 +29,7 @@ Here is a short example of these three pieces:
 ```python
 from atomworks.io import parse
 from atomworks.io.utils.atom_array_plus import as_atom_array_plus
-from atomworks.io.utils.io_utils import to_cif_file
+from atomworks.io import CIFWriteConfig, atom_array_to_file
 from atomworks.ml.conditions import C_SEQ, C_CRD, C_IDX
 from rfproteina.conditions import C_HOT, C_RAS, C_HB, C_IDXGRP, RasaEnum, HBondEnum
 from rfproteina.utils.parse_presets import ANNOTATED_CIF, RCSB_WITH_METALS
@@ -43,7 +43,7 @@ C_SEQ.set_annotation_from_ground_truth(aa, known_seq_res_mask)
 C_HOT.set_annotation(aa, hotspot_atom_mask)  # the boolean annotation is itself the hotspot mask
 
 # 3. Write
-to_cif_file(aa, "annotated.cif", save_standard_annotations=True, chain_disambiguation="chain_iid")
+atom_array_to_file(aa, "annotated.cif", config=CIFWriteConfig(chain_disambiguation="chain_iid"))
 ```
 
 ```{important}
@@ -152,7 +152,7 @@ not shown here.
 ## Step 3: write the annotated CIF
 
 ```python
-to_cif_file(aa, "annotated.cif", save_standard_annotations=True, chain_disambiguation="chain_iid")
+atom_array_to_file(aa, "annotated.cif", config=CIFWriteConfig(chain_disambiguation="chain_iid"))
 ```
 
 `save_standard_annotations=True` is what actually embeds the conditions you set as extra columns in

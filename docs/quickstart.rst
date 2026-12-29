@@ -1,11 +1,15 @@
 Quickstart
 ==========
 
-There are three ways to run RFD4-Proteina. All of them need Python 3.12 and a
-:ref:`supported NVIDIA GPU <supported-hardware>` with a driver compatible with CUDA 12 or CUDA 13.
-Choose the package extra and PyTorch wheels for your CUDA version; the native
-``make setup`` workflow defaults to CUDA 13. For CUDA 12, use the
-:ref:`PyPI instructions below <quickstart-pip>` or the manual install in :doc:`installation`.
+Try RFD4-Proteina without installing Python. The
+`ZeroGPU Space <https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu>`_
+runs on a hosted GPU using your Hugging Face quota and screens inputs and designs with SecureDNA.
+`WebGPU <https://web.rfd4-proteina.org/>`_ runs locally in Chrome or Edge and caches
+about 330 MB of weights on the first visit.
+
+For Python, use Linux x86_64 and a :ref:`supported NVIDIA GPU <supported-hardware>`.
+The source supports Python 3.12, 3.13 and 3.14. PyPI 0.0.3 requires 3.12.
+Match the PyTorch wheel and the package extra to your CUDA driver.
 
 .. list-table::
    :header-rows: 1
@@ -100,16 +104,31 @@ The wheel is small (about 1 MB): it ships the code, the configs and the monomer 
 benchmark inputs. The antibody torsion reference data is downloaded when that metric is first used. Clone the repository
 (option 1) to use the benchmark inputs.
 
-Create an environment, install the package for your CUDA major version, and generate. ``uv`` is recommended: the
-environment is about 7 GB and ``uv`` installs it in about two minutes, where plain ``pip`` takes about ten.
+Use Python 3.12 for the published wheel. With pip 26.2.2 or newer, run
+one pair of commands in a fresh virtual environment.
+
+.. code-block:: bash
+
+   # CUDA 13
+   python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu132
+   python -m pip install "rfd4-proteina[all-cuda13]"
+
+   # CUDA 12
+   python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+   python -m pip install "rfd4-proteina[all-cuda12]"
+
+Check the installation with ``python -m pip check``.
+
+Alternatively, use ``uv`` to select the PyTorch wheel and extra together.
 Older pip releases still trust the compromised eMudhra/emSign CA (October 2026), so the first command
 installs pip 26.2.2 from a hash-pinned URL before ``uv`` is downloaded:
 
 .. code-block:: bash
 
-   pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
-   pip install "uv>=0.13.4"            # or: curl -LsSf https://astral.sh/uv/install.sh | sh
-   uv venv --python 3.12 && source .venv/bin/activate
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+   python -m pip install "uv>=0.13.4"
 
 Choose **one** install command to match your driver:
 
@@ -121,8 +140,8 @@ Choose **one** install command to match your driver:
    # CUDA 13
    uv pip install --torch-backend cu132 "rfd4-proteina[all-cuda13]"
 
-Both support generation and metrics. The optional BioIR backend requires CUDA 13.
-Installing ``rfd4-proteina`` without an extra gives the base package.
+Both CUDA profiles include metrics. See :doc:`installation` for the
+source profiles and :doc:`how-to/advanced/backends` for runtime selection.
 
 Generate a design:
 
@@ -171,16 +190,16 @@ The input guide's :ref:`Diffusers conversion steps <diffusers-condition-spec>` s
 how to write one CIF per design from a spec. The native ``rfd4-generate`` command
 accepts those specs directly.
 
-.. warning::
-
-   The pipeline needs Diffusers support that is not in a released Diffusers version yet. It lives on
-   branch ``add-rfd4-proteina-torch`` of ``huggingface/diffusers-new-model-addition-RFD4-Proteina``
-   (pull request 4). ``from diffusers import RFD4ProteinaPipeline`` fails on a released Diffusers until
-   that support is merged.
+Diffusers 0.44.0 includes ``RFD4ProteinaPipeline``. Use the source environment
+from option 1, or start with a fresh virtual environment and the matching PyTorch
+wheel from option 2. This prep revision uses the same AtomWorks 3.1 and Biotite 2
+dependencies as the source checkout.
 
 .. code-block:: bash
 
-   pip install diffusers git+https://huggingface.co/nvidia/RFD4-Proteina-prep@c9959efdebd75ac7fe9129fbbf0e291a6e0487d5
+   python -m pip install "uv>=0.13.4"
+   uv pip install "diffusers>=0.44.0" "accelerate>=1.0" \
+       git+https://huggingface.co/nvidia/RFD4-Proteina-prep@9c97430aa84dafde140e890ef6a6aee8cc714734
 
 .. code-block:: python
 

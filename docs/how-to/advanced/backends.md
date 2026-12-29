@@ -1,24 +1,24 @@
 # Inference backends
 
-`rfd4-generate` runs the native model by default (`inference_backend=native`, compiled or eager
-according to `compile_lengths`). `inference_backend=bioir` runs the whole workflow through BioIR
-instead, with the same input and sampling options:
+The source checkout defaults to `inference_backend=auto`. On CUDA it checks whether
+the installed BioIR runtime supports the model and its configuration. Otherwise it
+uses native PyTorch. Search, guidance, trajectory export, external LoRA adapters
+and `nn.*` overrides stay native in automatic mode.
 
-```bash
-rfd4-generate inputs=data/benchmarks/monomer out_dir=./runs/bioir inference_backend=bioir
-```
+- `inference_backend=native` selects PyTorch. The `compile_lengths` setting controls compilation.
+- `inference_backend=bioir` requires a compatible runtime. Unsupported configurations
+  and missing APIs raise an error before conversion.
 
-BioIR is built for CUDA 13. Install it with `pip install "rfd4-proteina[all-cuda13]"`; the cu13
-Docker image ships it, and the cu12 and cpu images stay native. It runs the released checkpoints,
-including the 147-class autoencoder, wide recycle conditioning and the checkpoint's LoRA adapters (folded
-into the base weights when the model loads).
+The CUDA 13 extra installs BioIR. Version 0.3.0 changed its RFProteina API,
+so this checkout selects native PyTorch with that version. BioIR 0.2.1 requires
+Biotite 1.6 and cannot share an environment with TMol 1.2. The CUDA 12 profile
+uses native PyTorch pending compatible BioIR wheels.
 
-BioIR runs feature representations, sampling and the autoencoder; input parsing, structure
-formatting, metrics and reward adapters stay native. It needs `bionemo-ir` 0.2.0 or later, which provides
-the RFProteina model (`graph_status`, `reset_graphs`, `configure_graphs`); older runtimes are rejected before
-anything is converted. It is available from `rfd4-generate`, not from training-time
-validation. These options are rejected when BioIR is selected, instead of being ignored: gradient or
-classifier-free guidance, trajectory export, LoRA adapters passed through `adapter_path` and native `nn.*` overrides.
+## BioIR compatibility
+
+The following settings apply to runtimes that provide the full RFProteina API.
+BioIR handles feature representations, sampling and the autoencoder. Input parsing,
+structure formatting, metrics and reward adapters stay native.
 
 Native beam search (`search.checkpoints`) runs through BioIR's own beam search, scored with the
 native metric and oracle managers and the per-checkpoint `metrics` and `rewards` you configure. BioIR
@@ -52,8 +52,7 @@ The bridge raises instead of silently running a different algorithm. It rejects:
   API (`graph_status`, `reset_graphs`, `configure_graphs`), the config fields `tail_steps`,
   `tail_step_multiplier`, decoder sequence-conditioning and `match_reference_rng`, and the random-stream
   hooks (`normal_draws`, `permutations`); and `RFProteinaVFStepConfig.tsr_scaled_score_drift`, which stochastic VF-TSR sampling uses;
-- a checkpoint whose residue vocabulary or recycle conditioning the installed BioIR cannot convert. The
-  released 147-class AE and wide recycle conditioning convert on current BioIR, and are refused up front,
-  by name, only on a runtime that predates them;
+- a checkpoint whose residue vocabulary or recycle conditioning the installed BioIR cannot convert,
+  including runtimes without support for the released 147-class autoencoder or wide recycle conditioning;
 - guidance, trajectory export, non-beam search and `search.continuation_policy` other than `stop`.
 
