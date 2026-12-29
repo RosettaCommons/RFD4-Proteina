@@ -8,7 +8,7 @@ runs on a hosted GPU using your Hugging Face quota and screens inputs and design
 about 330 MB of weights on the first visit.
 
 For Python, use Linux x86_64 and a :ref:`supported NVIDIA GPU <supported-hardware>`.
-The source supports Python 3.12, 3.13 and 3.14. PyPI 0.0.3 requires 3.12.
+RFD4-Proteina 0.0.4 supports Python 3.12, 3.13 and 3.14. Version 0.0.3 requires 3.12.
 Match the PyTorch wheel and the package extra to your CUDA driver.
 
 .. list-table::
@@ -104,20 +104,26 @@ The wheel is small (about 1 MB): it ships the code, the configs and the monomer 
 benchmark inputs. The antibody torsion reference data is downloaded when that metric is first used. Clone the repository
 (option 1) to use the benchmark inputs.
 
-Use Python 3.12 for the published wheel. With pip 26.2.2 or newer, run
-one pair of commands in a fresh virtual environment.
+For **0.0.4 or newer**, use pip 26.2.2 or newer in a fresh Python 3.12–3.14
+environment. Choose one pair of commands to match your driver.
 
 .. code-block:: bash
 
    # CUDA 13
    python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu132
-   python -m pip install "rfd4-proteina[all-cuda13]"
+   python -m pip install "rfd4-proteina[cuda13]>=0.0.4"
 
    # CUDA 12
-   python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
-   python -m pip install "rfd4-proteina[all-cuda12]"
+   python -m pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu129
+   python -m pip install "rfd4-proteina[cuda12]>=0.0.4"
 
 Check the installation with ``python -m pip check``.
+
+.. note::
+
+   For **0.0.3**, use Python 3.12 and replace the package requirement with
+   ``rfd4-proteina[all-cuda13]==0.0.3`` or ``rfd4-proteina[all-cuda12]==0.0.3``.
+   The Colab notebooks are pinned to that release.
 
 Alternatively, use ``uv`` to select the PyTorch wheel and extra together.
 Older pip releases still trust the compromised eMudhra/emSign CA (October 2026), so the first command
@@ -135,13 +141,15 @@ Choose **one** install command to match your driver:
 .. code-block:: bash
 
    # CUDA 12
-   uv pip install --torch-backend cu126 "rfd4-proteina[all-cuda12]"
+   uv pip install --torch-backend cu129 "rfd4-proteina[cuda12]>=0.0.4"
 
    # CUDA 13
-   uv pip install --torch-backend cu132 "rfd4-proteina[all-cuda13]"
+   uv pip install --torch-backend cu132 "rfd4-proteina[cuda13]>=0.0.4"
 
-Both CUDA profiles include metrics. See :doc:`installation` for the
-source profiles and :doc:`how-to/advanced/backends` for runtime selection.
+For CPU preprocessing and scoring, use
+``uv pip install --torch-backend cpu "rfd4-proteina>=0.0.4"``.
+All three profiles include TMol and PoseBusters. See :doc:`installation` for
+source installs and :doc:`how-to/advanced/backends` for runtime selection.
 
 Generate a design:
 

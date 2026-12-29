@@ -1,6 +1,6 @@
 [project]
 name = "rfd4-proteina"
-version = "0.0.3"
+version = "0.0.4"
 description = "Flow-matching foundation model for all-atom biomolecular design: proteins, nucleic acids, ligands and complexes"
 readme = "README.md"
 license-files = ["LICENSE"]
@@ -34,9 +34,12 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 dependencies = [
-    # Keep the structure IO stack compatible with TMol 1.2.
+    # Structure I/O and metrics
     "atomworks[ml]>=3.1.2,<4",
     "biotite>=2,<3",
+    "tmol>=1.2.0,<2",
+    "posebusters",
+    "anarcii>=2.0.8,<3",
     # Configuration & CLI (inherited from the root rc-foundry project)
     "rootutils>=1.0.7,<1.1",
     "hydra-core>=1.3.0,<1.4",
@@ -44,6 +47,7 @@ dependencies = [
     # Model serialization and Hub downloads
     "huggingface-hub>=1.0,<2",
     "safetensors>=0.4,<1",
+    "boto3>=1.34,<2",
     # Logging
     "wandb>=0.15.10,<1",
     "rich>=13.9.4",
@@ -57,20 +61,35 @@ dependencies = [
     "peft>=0.21.2,<0.22",
     "einops>=0.8.0,<1",
     "opt_einsum>=3.4.0,<4",
+    "cuequivariance>=0.13.0,<0.15; sys_platform == 'linux'",
+    "cuequivariance-torch>=0.13.0,<0.15; sys_platform == 'linux'",
     # Data / numerics
     "numpy>=2.1",
     "scipy>=1.13.1",
     "pandas>=2.2,<3",
+    "matplotlib",
+    "scikit-learn",
     "pyyaml>=6.0",  # Packaged RFD4 residue vocabulary
     "toolz",
     "fire",
     "networkx",
-    # Antibody numbering, used by the default metric set
-    "anarcii>=2.0.8,<3",
     "assertpy",
 ]
 
 [project.optional-dependencies]
+# Match the PyTorch wheel's CUDA major. The operator packages pull in their matching native libraries.
+cuda12 = [
+    "torch>=2.13; sys_platform == 'linux'",
+    "cuda-python>=12.9,<13; sys_platform == 'linux'",
+    "tmol[cu12]; sys_platform == 'linux'",
+    "cuequivariance-ops-torch-cu12>=0.13.0,<0.15; sys_platform == 'linux'",
+]
+cuda13 = [
+    "cuda-python>=13.3.1,<14; sys_platform == 'linux'",
+    "tmol[cu13]; sys_platform == 'linux'",
+    "cuequivariance-ops-torch-cu13>=0.13.0,<0.15; sys_platform == 'linux'",
+    "bionemo-ir>=0.3.0,<0.5; sys_platform == 'linux'",
+]
 api = [
     "fastapi>=0.133,<1",
     "uvicorn>=0.34,<1",
@@ -85,40 +104,6 @@ docs = [
     "sphinx-autodoc-typehints>=2.0.0,<4",
     "sphinx-reredirects>=1.0,<2",
     "sphinx-togglebutton>=0.3,<1",
-]
-metrics = [
-    "tmol>=1.2.0,<2",
-    "posebusters",
-]
-# Shared by both CUDA profiles. The operator wheels below must match PyTorch.
-gpu = [
-    "rfd4-proteina[metrics]",
-    "matplotlib",
-    "scikit-learn",
-    "boto3>=1.34,<2",
-    "cuequivariance>=0.13.0,<0.15; sys_platform == 'linux'",
-    "cuequivariance-torch>=0.13.0,<0.15; sys_platform == 'linux'",
-]
-all-cuda13 = [
-    "rfd4-proteina[gpu]",
-    "tmol[cu13]>=1.2.0,<2; sys_platform == 'linux'",
-    # 0.2.1 pins Biotite 1.6, incompatible with TMol 1.2.
-    "bionemo-ir>=0.3.0,<0.5; sys_platform == 'linux'",
-    # PyTorch's CuTe RMSNorm kernels require both CUTLASS DSL and TVM FFI.
-    "apache-tvm-ffi>=0.1.14,<0.2; sys_platform == 'linux'",
-    "cuda-core>=1.0.1,<2; sys_platform == 'linux'",
-    "cuda-python>=13.3.1,<14; sys_platform == 'linux'",
-    "nvidia-cutlass-dsl>=4.5.2,<4.6; sys_platform == 'linux'",
-    "nvidia-cutlass-dsl-libs-base>=4.5.2,<4.6; sys_platform == 'linux'",
-    "cuequivariance-ops-cu13>=0.13.0,<0.15; sys_platform == 'linux'",
-    "cuequivariance-ops-torch-cu13>=0.13.0,<0.15; sys_platform == 'linux'",
-]
-# Add BioIR here once its CUDA 12 wheels and the new runtime API are qualified.
-all-cuda12 = [
-    "rfd4-proteina[gpu]",
-    "tmol[cu12]>=1.2.0,<2; sys_platform == 'linux'",
-    "cuequivariance-ops-cu12>=0.13.0,<0.15; sys_platform == 'linux'",
-    "cuequivariance-ops-torch-cu12>=0.13.0,<0.15; sys_platform == 'linux'",
 ]
 
 # Contributor tooling (not a published extra): pip install -e . --group dev   |   uv pip install -e . --group dev
@@ -157,8 +142,17 @@ rfd4-train-ae = "rfproteina.partial_autoencoder.train:main"
 
 [tool.uv]
 conflicts = [
-    [{ extra = "all-cuda12" }, { extra = "all-cuda13" }],
+    [{ extra = "cuda12" }, { extra = "cuda13" }],
 ]
+
+# PyPI's Linux torch wheels use CUDA 13. Select the CUDA 12 index for uv sync.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu129", extra = "cuda12", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu129"
+url = "https://download.pytorch.org/whl/cu129"
+explicit = true
 
 # Pytest
 [tool.pytest.ini_options]

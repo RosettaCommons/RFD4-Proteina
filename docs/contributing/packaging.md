@@ -9,8 +9,9 @@ import rfd4_proteina as rfd4
 `rfd4_proteina` exposes the implementation currently in `rfproteina`.
 Packaging does not rename modules, checkpoint references or Hydra targets;
 an internal rename is a separate change.
-The source supports Python 3.12 through 3.14. The package uses AtomWorks 3.1.2
-or newer and Biotite 2. The metrics and CUDA profiles require TMol 1.2 or newer.
+Version 0.0.4 supports Python 3.12 through 3.14. The base install uses
+AtomWorks 3.1.2 or newer, Biotite 2, TMol 1.2 or newer and PoseBusters.
+The `cuda12` and `cuda13` extras add the matching GPU operators.
 Keep Git dependencies out of the published metadata. The
 [installation guide](../installation.rst) lists the supported CUDA profiles.
 
@@ -47,3 +48,5 @@ The [publishing workflow](https://github.com/RosettaCommons/RFD4-Proteina/blob/m
 builds and checks both archives. A manual run publishes to TestPyPI.
 A tag such as `vX.Y.Z` publishes to PyPI only if it matches the version in
 `pyproject.toml`. Bump that version before tagging. Local builds do not publish anything.
+Once the release and tag are available, update the Colab package and asset pins
+in `docs/examples/` together with `tests/test_colab_setup.py`.

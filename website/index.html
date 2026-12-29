@@ -200,19 +200,19 @@
     <div class="split-grid">
       <article class="split-card split-method">
         <h2 class="split-card-title">Install RFD4-Proteina</h2>
-        <p>Use Linux x86_64 and a <a href="latest/installation.html#supported-hardware">supported NVIDIA GPU</a>. Start with Python 3.12 for PyPI 0.0.3.</p>
+        <p>For version 0.0.4 or newer, use Python 3.12&ndash;3.14 on Linux x86_64 with a <a href="latest/installation.html#supported-hardware">supported NVIDIA GPU</a>. <a href="latest/quickstart.html#quickstart-pip">Version 0.0.3</a> requires Python 3.12.</p>
         <div class="command-head">
           <h3 class="quickstart-step">CUDA 13 &middot; pip</h3>
           <button type="button" class="copy-btn" onclick="copyText('install-cu13', this)" aria-label="Copy CUDA 13 commands">Copy</button>
         </div>
         <pre id="install-cu13" class="bibtex syntax"><code class="language-bash">python -m pip install torch==2.14.1 \
     --index-url https://download.pytorch.org/whl/cu132
-python -m pip install <span class="s2">"rfd4-proteina[all-cuda13]"</span></code></pre>
+python -m pip install <span class="s2">"rfd4-proteina[cuda13]&gt;=0.0.4"</span></code></pre>
         <details class="quickstart-details">
           <summary>CUDA 12 &middot; pip</summary>
-          <pre id="install-cu12" class="bibtex syntax"><code class="language-bash">python -m pip install torch==2.14.1 \
-    --index-url https://download.pytorch.org/whl/cu126
-python -m pip install <span class="s2">"rfd4-proteina[all-cuda12]"</span></code></pre>
+          <pre id="install-cu12" class="bibtex syntax"><code class="language-bash">python -m pip install torch==2.13.0 \
+    --index-url https://download.pytorch.org/whl/cu129
+python -m pip install <span class="s2">"rfd4-proteina[cuda12]&gt;=0.0.4"</span></code></pre>
           <button type="button" class="copy-btn" onclick="copyText('install-cu12', this)">Copy CUDA 12 commands</button>
         </details>
         <details class="quickstart-details">

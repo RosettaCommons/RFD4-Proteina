@@ -7,9 +7,9 @@
 #   docker build --build-arg RFD4_ACCELERATOR=cpu  -t rfd4-proteina:cpu  .
 #
 # RFD4_ACCELERATOR selects the extra and the Torch wheel index, nothing else:
-#   cu13 -> .[all-cuda13], Torch cu130, tmol-ops-cu13
-#   cu12 -> .[all-cuda12], Torch cu126, tmol-ops-cu12
-#   cpu  -> .[metrics],    Torch cpu,   no CUDA operators
+#   cu13 -> .[cuda13], Torch cu130, tmol-ops-cu13
+#   cu12 -> .[cuda12], Torch cu129, tmol-ops-cu12
+#   cpu  -> base,      Torch cpu,   no CUDA operators
 #
 # Everything installs from public PyPI and the public PyTorch index. `--no-sources`
 # ignores [tool.uv.sources] in pyproject.toml, so no Git or SSH dependency is reachable
@@ -56,9 +56,9 @@ WORKDIR /opt/rfd4
 COPY pyproject.toml ./
 RUN printf 'certifi>=2026.10.19\n' > /tmp/rfd4-constraints.txt && \
     case "${RFD4_ACCELERATOR}" in \
-        cu13) set -- --extra all-cuda13 --torch-backend cu130 ;; \
-        cu12) set -- --extra all-cuda12 --torch-backend cu126 ;; \
-        cpu) set -- --extra metrics --torch-backend cpu ;; \
+        cu13) set -- --extra cuda13 --torch-backend cu130 ;; \
+        cu12) set -- --extra cuda12 --torch-backend cu129 ;; \
+        cpu) set -- --torch-backend cpu ;; \
         *) echo "RFD4_ACCELERATOR must be one of: cu13, cu12, cpu" >&2; exit 2 ;; \
     esac && \
     uv pip install --system --no-cache --no-sources -c /tmp/rfd4-constraints.txt \
@@ -85,9 +85,9 @@ CMD ["rfd4-generate", "--help"]
 
 FROM model AS api
 RUN case "${RFD4_ACCELERATOR}" in \
-        cu13) set -- --extra all-cuda13 --torch-backend cu130 ;; \
-        cu12) set -- --extra all-cuda12 --torch-backend cu126 ;; \
-        cpu) set -- --extra metrics --torch-backend cpu ;; \
+        cu13) set -- --extra cuda13 --torch-backend cu130 ;; \
+        cu12) set -- --extra cuda12 --torch-backend cu129 ;; \
+        cpu) set -- --torch-backend cpu ;; \
         *) echo "RFD4_ACCELERATOR must be one of: cu13, cu12, cpu" >&2; exit 2 ;; \
     esac && \
     uv pip install --system --no-cache --no-sources \

@@ -61,8 +61,8 @@ Both demos work in your browser without installing Python.
 
 - **Platform** — The Python package and command-line tools require Linux x86_64 with
   `git` and `curl`. Native macOS and Windows installations are unsupported.
-- **Python** — The [source package](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/pyproject.toml)
-  supports **3.12, 3.13, and 3.14**. `make setup` creates a Python 3.12 environment.
+- **Python** — RFD4-Proteina 0.0.4 supports **3.12, 3.13, and 3.14**.
+  `make setup` creates a Python 3.12 environment by default.
   The [0.0.3 release on PyPI](https://pypi.org/project/rfd4-proteina/0.0.3/) requires Python 3.12.
 - **GPU** — Generation requires a [supported NVIDIA GPU](https://rfd4-proteina.org/latest/installation.html#supported-hardware)
   with a driver compatible with CUDA 13 (default) or CUDA 12. Check yours with `nvidia-smi`.
@@ -76,27 +76,29 @@ Choose [pip](#quick-start-with-pip) for the CLI and Python package,
 
 ### Quick start with pip
 
-Start in a fresh Python 3.12 environment on Linux with pip 26.2.2 or newer.
-Choose one pair of commands. The first selects PyTorch for your driver, and
-the second installs matching CUDA operators.
+For **0.0.4 or newer**, start in a fresh Python 3.12–3.14 environment on Linux
+with pip 26.2.2 or newer. Choose one pair of commands to match PyTorch and the
+CUDA operators to your driver. Both installs include TMol and PoseBusters.
 
 **CUDA 13**
 
 ```bash
 python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu132
-python -m pip install "rfd4-proteina[all-cuda13]"
+python -m pip install "rfd4-proteina[cuda13]>=0.0.4"
 ```
 
 **CUDA 12**
 
 ```bash
-python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
-python -m pip install "rfd4-proteina[all-cuda12]"
+python -m pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu129
+python -m pip install "rfd4-proteina[cuda12]>=0.0.4"
 ```
 
+For CPU preprocessing and scoring, install the base package with
+`uv pip install --torch-backend cpu "rfd4-proteina>=0.0.4"`.
 Run `python -m pip check` to verify the environment. The
 [PyPI quickstart](https://rfd4-proteina.org/latest/quickstart.html#quickstart-pip)
-also covers upgrading older pip versions and installing with `uv`.
+also covers version 0.0.3 and installing with `uv`.
 
 ### Install from source
 

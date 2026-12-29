@@ -9,7 +9,7 @@ Prerequisites
 -------------
 
 * Linux x86_64, ``git``, and ``curl``.
-* Python 3.12, 3.13 or 3.14 from source. Use Python 3.12 for PyPI 0.0.3.
+* Python 3.12, 3.13 or 3.14 for RFD4-Proteina 0.0.4. Use Python 3.12 for 0.0.3.
 * An NVIDIA GPU and a driver compatible with CUDA 12 or CUDA 13. See :ref:`supported-hardware`.
 * A C++ compiler and the matching CUDA 12 or 13 development toolkit (``nvcc``) only if building TMol from source.
 * Enough storage for the Python environment and configured released model weights.
@@ -85,7 +85,7 @@ from a hash-pinned URL before anything else is downloaded:
    source .venv/bin/activate
    python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
    python -m pip install "uv>=0.13.4"
-   uv pip install --torch-backend cu132 -e '.[all-cuda13]'
+   uv pip install --torch-backend cu132 -e '.[cuda13]'
    python -m pip check
    export DATA_PATH="${DATA_PATH:-$PWD/data_path}"
    ./scripts/download_assets.sh "$DATA_PATH" --skip-of3
@@ -96,7 +96,7 @@ For **CUDA 12**, replace the ``uv pip install`` command above with:
 
 .. code-block:: bash
 
-   uv pip install --torch-backend cu126 -e '.[all-cuda12]'
+   uv pip install --torch-backend cu129 -e '.[cuda12]'
 
 Install one CUDA extra per environment. Both profiles include TMol and
 cuEquivariance. To use Diffusers in the same environment, follow the
@@ -112,24 +112,23 @@ Hydra configs and monomer example inputs; clone the repository for the benchmark
 sets. A wheel install reads local environment files from the working directory;
 an editable install reads them from the checkout root.
 
-Package extras
-~~~~~~~~~~~~~~
+Installation profiles
+~~~~~~~~~~~~~~~~~~~~~
 
-The base package includes AtomWorks 3.1, Biotite 2 and PyTorch. Choose a profile
-for the machine where the package will run.
+The base package includes PyTorch, AtomWorks 3.1, Biotite 2, TMol 1.2 or newer,
+PoseBusters and the analysis tools. For a CPU environment, select the CPU
+PyTorch wheels. For a GPU environment, add one matching CUDA extra.
 
 .. list-table::
    :header-rows: 1
    :widths: 24 76
 
-   * - Source extra
+   * - Extra
      - Adds
-   * - ``metrics``
-     - TMol 1.2 or newer and PoseBusters, without CUDA operators.
-   * - ``all-cuda12``
-     - Metrics, analysis tools, TMol and cuEquivariance operators for CUDA 12.
-   * - ``all-cuda13``
-     - The same tools for CUDA 13, plus CUTLASS DSL and BioIR.
+   * - ``cuda12``
+     - CUDA 12 Python bindings and TMol and cuEquivariance operators.
+   * - ``cuda13``
+     - CUDA 13 Python bindings, TMol and cuEquivariance operators, and BioIR.
    * - ``api``
      - FastAPI and Uvicorn for the HTTP service.
    * - ``docs``
@@ -158,12 +157,12 @@ Deployment options
      - Notes
    * - Workstation or cluster node, CUDA 13 driver
      - ``make setup``
-     - Default. Uses cu132 and ``all-cuda13``, creates ``.venv`` and caches weights.
+     - Default. Uses cu132 and ``cuda13``, creates ``.venv`` and caches weights.
    * - CUDA 12 driver
-     - ``uv pip install --torch-backend cu126 -e '.[all-cuda12]'``
-     - Uses the CUDA 12.6 PyTorch wheels.
+     - ``uv pip install --torch-backend cu129 -e '.[cuda12]'``
+     - Uses the CUDA 12.9 PyTorch wheels.
    * - CPU only
-     - ``uv pip install --torch-backend cpu -e '.[metrics]'``
+     - ``uv pip install --torch-backend cpu -e .``
      - Preprocessing and explicit CPU metrics.
    * - Docker
      - ``docker build --build-arg RFD4_ACCELERATOR=cu13|cu12|cpu .``
@@ -198,13 +197,13 @@ be selected explicitly:
      - Installs
      - Operators
    * - ``cu13`` (default)
-     - ``.[all-cuda13]``, Torch cu130
+     - ``.[cuda13]``, Torch cu130
      - ``tmol-ops-cu13``, cuEquivariance cu13
    * - ``cu12``
-     - ``.[all-cuda12]``, Torch cu126
+     - ``.[cuda12]``, Torch cu129
      - ``tmol-ops-cu12``, cuEquivariance cu12
    * - ``cpu``
-     - ``.[metrics]``, Torch cpu
+     - Base package, Torch cpu
      - TMol CPU operators only
 
 Everything resolves from public PyPI and the public PyTorch index. The build passes
