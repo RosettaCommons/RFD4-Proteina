@@ -39,7 +39,7 @@ with (
         DesignProblemDataset,
     )
     from rfproteina.metrics.metric import MetricManager
-    from rfproteina.nn.execution import configure_bioir, configure_native, inference_backend
+    from rfproteina.nn.execution import configure_backend
     from rfproteina.nn.local_latents_transformer import LocalLatentsTransformer
     from rfproteina.proteina import Proteina
     from rfproteina.search.base_strategy import SearchStrategy
@@ -505,10 +505,7 @@ def load_ckpt_n_configure_inference(cfg: dict, model: Proteina | None = None) ->
         )
         model.configure_guidance(guidance_model)
 
-    if inference_backend(cfg) == "bioir":
-        configure_bioir(model, cfg)
-    else:
-        configure_native(model)
+    configure_backend(model, cfg)
     return model
 
 
@@ -682,7 +679,7 @@ def run_generation(
     # Pad every batch up to one of a few token counts so the network sees a handful of
     # static shapes and can be compiled (variable lengths otherwise recompile forever).
     # BioIR pads inside its trunk and takes no buckets.
-    compile_lengths = None if inference_backend(cfg) == "bioir" else cfg.get("compile_lengths", None)
+    compile_lengths = None if getattr(model, "_full_bioir_options", None) is not None else cfg.get("compile_lengths")
     fixed_dimensions = None
     if compile_lengths:
         compile_lengths = sorted(int(n) for n in compile_lengths)

@@ -62,6 +62,10 @@ def _copy_loaded_states(native: Any) -> dict[str, dict[str, torch.Tensor]]:
 REQUIRED_MODEL_API = ("from_reference_state_dicts", "configure_graphs", "graph_status", "reset_graphs")
 
 
+class BioIRCompatibilityError(RuntimeError):
+    """The runtime lacks an API required by the configured model."""
+
+
 def require_bioir(native: Any = None) -> None:
     """Reject an installed BioIR that cannot run the whole workflow, naming what to install.
 
@@ -85,7 +89,10 @@ def require_bioir(native: Any = None) -> None:
             "inference_backend=native."
         ) from error
     missing = [name for name in REQUIRED_MODEL_API if not callable(getattr(RFProteina, name, None))]
-    if "max_tokens" not in inspect.signature(RFProteina.configure_graphs).parameters:
+    if (
+        "configure_graphs" not in missing
+        and "max_tokens" not in inspect.signature(RFProteina.configure_graphs).parameters
+    ):
         missing.append("configure_graphs(max_tokens=)")
     # Older runtimes silently drop config fields they do not know, so check the fields exist.
     # ``model_copy(update=)`` does not validate: an unknown key lands in ``__dict__`` and reads
@@ -105,7 +112,7 @@ def require_bioir(native: Any = None) -> None:
         if not callable(getattr(bioir_random, name, None)):
             missing.append(f"bionemo_ir._torch.sampling.random.{name}")
     if missing:
-        raise RuntimeError(
+        raise BioIRCompatibilityError(
             f"The installed BioIR RFProteina is missing {missing}; install the pinned BioIR runtime, "
             "or select inference_backend=native."
         )
@@ -115,26 +122,26 @@ def require_bioir(native: Any = None) -> None:
         try:
             RFProteinaDecoderConfig(num_residue_types=residue_types)
         except ValueError as error:
-            raise RuntimeError(
+            raise BioIRCompatibilityError(
                 f"The installed BioIR RFProteina cannot convert this checkpoint's {residue_types}-class "
                 "residue vocabulary; install the pinned BioIR runtime, or select inference_backend=native."
             ) from error
     # An undeclared field is ignored rather than rejected, so declaring it is the capability.
     if _recycle_wider_than_depth(native) and "recycle_conditioning" not in RFProteinaRepresentationConfig.model_fields:
-        raise RuntimeError(
+        raise BioIRCompatibilityError(
             "The installed BioIR RFProteina cannot convert this checkpoint's recycle conditioning, which is "
             "wider than its gradient depth; install the pinned BioIR runtime, or select inference_backend=native."
         )
     alignment = _noise_alignment(native)
     if alignment["noise_align_internal_coords"] or alignment["noise_align_internal_coords_translate"]:
-        raise RuntimeError(
+        raise BioIRCompatibilityError(
             "BioIR does not align internal-coordinate conditioning to the noisy state, which this checkpoint "
             "was trained with; select inference_backend=native."
         )
     if (
         alignment["noise_align_chirality"] or alignment["noise_align_chirality_translate"]
     ) and "noise_align_chirality" not in RFProteinaRepresentationConfig.model_fields:
-        raise RuntimeError(
+        raise BioIRCompatibilityError(
             "The installed BioIR RFProteina cannot align chirality to the noisy state, which this checkpoint was "
             "trained with; install the pinned BioIR runtime, or select inference_backend=native."
         )

@@ -9,9 +9,9 @@ defaults:
 
 # NOTE: The experiment configs can override values specified in this config
 
-inference_backend: native # native (torch.compile / eager per compile_lengths) | bioir (whole workflow through BioIR)
+inference_backend: auto # Prefer BioIR for compatible CUDA runs. Set native or bioir to require a specific backend.
 
-# Used only with inference_backend=bioir.
+# Used when BioIR is selected.
 bioir:
   dtype: bfloat16
   attention_backend: null # null selects BioIR's own attention default
