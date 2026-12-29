@@ -109,7 +109,7 @@ Public repositories need no authentication.
 
 ### Quick start with pip
 
-This example uses Python 3.12 and CUDA 13 on Linux x86_64. Older pip releases still
+This example uses Python 3.12 on Linux x86_64. Older pip releases still
 trust the compromised eMudhra/emSign CA (October 2026), so the first command installs pip 26.2.2 from a
 hash-pinned URL before downloading `uv`.
 
@@ -117,9 +117,24 @@ hash-pinned URL before downloading `uv`.
 pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
 pip install "uv>=0.13.4"            # or: curl -LsSf https://astral.sh/uv/install.sh | sh
 uv venv --python 3.12 && source .venv/bin/activate
-uv pip install "rfd4-proteina[all-cuda13]"   # CUDA 12: all-cuda12; the base package alone is "rfd4-proteina"
+```
 
-# a binder to PD-L1: download the target, describe the design in YAML, generate
+Choose **one** command for your driver. The package extra selects the CUDA operators,
+and `--torch-backend` selects the matching PyTorch build.
+
+```bash
+# CUDA 13
+uv pip install --torch-backend cu132 "rfd4-proteina[all-cuda13]"
+```
+
+```bash
+# CUDA 12
+uv pip install --torch-backend cu126 "rfd4-proteina[all-cuda12]"
+```
+
+With the package installed, try the PD-L1 binder example.
+
+```bash
 curl -LO https://raw.githubusercontent.com/RosettaCommons/RFD4-Proteina/main/docs/examples/inputs/5o45_cropped.cif.zst
 cat > binder.yaml <<'EOF'
 binder:
@@ -181,8 +196,8 @@ rfd4-generate hf_ckpt_path=nvidia/RFD4-Proteina \
     inference_experiment=quickstart inputs=design.yaml out_dir=./runs/hf
 ```
 
-Install it with `uv pip install rfd4-proteina` on a
-supported CUDA/Python system. The same API works from an installed development checkout:
+The Python API is available in both the [PyPI install](#quick-start-with-pip)
+and a development checkout set up with `make setup`.
 
 ```python
 import rfd4_proteina as rfd4
