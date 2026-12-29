@@ -171,3 +171,35 @@ def test_contig_with_no_preserved_segments_raises(lysozyme):
 def test_invalid_contigs_raise_clear_errors(lysozyme, contig, match):
     with pytest.raises(ValueError, match=match):
         apply_contig(lysozyme, contig)
+
+
+@pytest.mark.parametrize(
+    "contig",
+    [
+        "50-120, /0, A1-10, /0, B1-10",
+        "A1-10, /0, 50-120, /0, B1-10",
+        "A1-10, /0, B1-10, /0, 50-120",
+    ],
+)
+def test_separate_contig_chains_keep_distinct_molecule_ids(lysozyme, contig):
+    """Inserting a new chain must not alias the two preserved molecules."""
+    from atomworks.io.transforms.atom_array import add_id_and_entity_annotations, add_iid_annotations
+    from atomworks.io.utils.atom_array_plus import concatenate_atom_array_plus
+
+    first = lysozyme[lysozyme.res_id <= 10].copy()
+    second = first.copy()
+    second.chain_id[:] = "B"
+    source = concatenate_atom_array_plus([first, second])
+    source = add_iid_annotations(add_id_and_entity_annotations(source))
+    before = source.molecule_iid.copy()
+
+    assembled, _ = apply_contig(source, contig)
+
+    for annotation in ("molecule_id", "molecule_iid"):
+        groups = [
+            set(assembled.get_annotation(annotation)[assembled.chain_id == chain])
+            for chain in np.unique(assembled.chain_id)
+        ]
+        assert all(len(group) == 1 for group in groups)
+        assert len(set.union(*groups)) == len(groups)
+    np.testing.assert_array_equal(source.molecule_iid, before)

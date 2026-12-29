@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 from atomworks.constants import MASKED
 from atomworks.enums import ChainType
+from atomworks.io.transforms.atom_array import add_id_and_entity_annotations, add_iid_annotations
 from atomworks.io.utils.atom_array_plus import (
     AtomArrayPlus,
     as_atom_array_plus,
@@ -569,4 +570,9 @@ def apply_contig(atom_array_in: AtomArrayPlus, contig: str) -> tuple[AtomArrayPl
     # Offset each chain so its res_id starts at 1 (a leading expandable sentinel otherwise sits
     # at res_id 0 -- see `_shift_chain_res_ids_to_start_at_one`).
     _shift_chain_res_ids_to_start_at_one(assembled)
+    # Insertion can renumber IDs on the partial assembly before later runs are
+    # appended with their original IDs. Recompute on the final bond graph so
+    # IDs reflect the assembled structure rather than the intermediate pieces.
+    assembled = add_id_and_entity_annotations(assembled)
+    assembled = add_iid_annotations(assembled)
     return assembled, original_res_id
