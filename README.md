@@ -8,69 +8,69 @@
 <p align="center"><em>A flow-matching foundation model for biomolecular design — Baker Lab × NVIDIA GenAIR</em></p>
 
 <p align="center">
-  <a href="https://github.com/RosettaCommons/RFD4-Proteina/actions/workflows/ci.yaml"><img src="https://github.com/RosettaCommons/RFD4-Proteina/actions/workflows/ci.yaml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://pypi.org/project/rfd4-proteina/"><img src="https://img.shields.io/pypi/v/rfd4-proteina?logo=pypi&amp;logoColor=white" alt="PyPI"></a>
-  <a href="https://github.com/RosettaCommons/RFD4-Proteina/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.12-blue?logo=python&amp;logoColor=white" alt="Python 3.12"></a>
-  <a href="https://rfd4-proteina.org/latest/"><img src="https://img.shields.io/badge/docs-read-blue" alt="Documentation"></a>
+  <a href="https://www.biorxiv.org/content/10.64898/2026.11.12.766037v1"><img src="https://img.shields.io/badge/bioRxiv-preprint-b31b1b.svg" alt="RFD4-Proteina preprint on bioRxiv"></a>
+  <a href="https://pypi.org/project/rfd4-proteina/"><img src="https://img.shields.io/pypi/v/rfd4-proteina.svg" alt="PyPI version"></a>
+  <a href="https://github.com/RosettaCommons/RFD4-Proteina/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue.svg" alt="Python 3.12, 3.13, and 3.14 from source"></a>
+  <a href="https://pepy.tech/projects/rfd4-proteina"><img src="https://static.pepy.tech/badge/rfd4-proteina" alt="PyPI downloads"></a>
+  <a href="https://github.com/RosettaCommons/RFD4-Proteina/actions/workflows/ci.yaml?query=branch%3Amain+event%3Apush"><img src="https://github.com/RosettaCommons/RFD4-Proteina/actions/workflows/ci.yaml/badge.svg?branch=main&amp;event=push" alt="CI status on main"></a>
+  <a href="https://rfd4-proteina.org/latest/"><img src="https://img.shields.io/github/actions/workflow/status/RosettaCommons/RFD4-Proteina/public-docs.yaml?branch=main&amp;label=docs" alt="Documentation build status"></a>
   <a href="https://github.com/RosettaCommons/RFD4-Proteina/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-blue.svg" alt="BSD 3-Clause License"></a>
 </p>
 
 <p align="center">
-  <a href="https://huggingface.co/nvidia/RFD4-Proteina"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-model-yellow" alt="Hugging Face model"></a>
-  <a href="https://huggingface.co/datasets/nvidia/RFD4-Proteina"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-dataset-yellow" alt="Hugging Face dataset"></a>
-  <a href="https://huggingface.co/nvidia/RFD4-Proteina-Diffusers"><img src="https://img.shields.io/badge/%F0%9F%A7%A8%20Diffusers-pipeline-orange" alt="Diffusers pipeline"></a>
-  <a href="https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Space-ZeroGPU-blue" alt="ZeroGPU Space"></a>
-  <a href="https://huggingface.co/spaces/nvidia/rfd4-proteina-space"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Space-dedicated%20GPU-blue" alt="Dedicated GPU Space"></a>
+  <a href="https://huggingface.co/nvidia/RFD4-Proteina"><img src="https://img.shields.io/badge/Hugging%20Face-model-ffce42?logo=huggingface" alt="Hugging Face model"></a>
+  <a href="https://huggingface.co/datasets/nvidia/RFD4-Proteina"><img src="https://img.shields.io/badge/Hugging%20Face-dataset-ffce42?logo=huggingface" alt="Hugging Face dataset"></a>
+  <a href="https://huggingface.co/nvidia/RFD4-Proteina-Diffusers"><img src="https://img.shields.io/badge/Diffusers-pipeline-orange?logo=huggingface" alt="Diffusers pipeline"></a>
+  <a href="https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu"><img src="https://img.shields.io/badge/Space-ZeroGPU-blue?logo=huggingface" alt="Run on Hugging Face ZeroGPU"></a>
+  <a href="https://web.rfd4-proteina.org/"><img src="https://img.shields.io/badge/WebGPU-run%20locally-007f79?logo=webgpu&amp;logoColor=white" alt="Run locally in your browser with WebGPU"></a>
 </p>
 
 <p align="center">
   <a href="https://rfd4-proteina.org/">Project page</a> ·
-  <a href="https://www.biorxiv.org/content/10.64898/2026.11.12.766037v1">Paper</a> ·
+  <a href="https://rfd4-proteina.org/leaderboard.html">Benchmarks</a> ·
   <a href="#try-it-now">Try it now</a> ·
-  <a href="#system-requirements">Requirements</a> ·
-  <a href="#install">Installation</a> ·
+  <a href="#install">Install</a> ·
   <a href="#run-the-model">Quick start</a> ·
   <a href="#more-workflows">Workflows</a> ·
   <a href="#tutorials">Tutorials</a> ·
-  <a href="#citation">Citation</a> ·
-  <a href="https://rfd4-proteina.org/latest/">Documentation</a>
+  <a href="https://rfd4-proteina.org/latest/">Documentation</a> ·
+  <a href="#citation">Citation</a>
 </p>
 
+RFD4-Proteina designs proteins and their complexes with DNA, RNA, glycans, and small molecules.
+It can generate sequence and structure together, refine a structure, or redesign a sequence
+on a fixed backbone.
+
 <picture>
-  <source media="(max-width: 600px)" srcset="assets/readme/design-gallery-mobile.webp">
-  <img src="assets/readme/design-gallery.webp" width="1050" alt="Nanobody complex, protein–DNA binder, RNA pseudoknot, ligand pocket, glycan complex, and protein assembly.">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/RosettaCommons/RFD4-Proteina/main/assets/readme/design-gallery-mobile.webp">
+  <img src="https://raw.githubusercontent.com/RosettaCommons/RFD4-Proteina/main/assets/readme/design-gallery.webp" width="1050" alt="Nanobody complex, protein–DNA binder, RNA pseudoknot, ligand pocket, glycan complex, and protein assembly.">
 </picture>
 
 ## Try it now
 
-No install needed: design in your browser with the Hugging Face Studio Spaces.
+Both demos work in your browser without installing Python.
 
-- [RFD4-Proteina Studio (ZeroGPU)](https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu): runs on your own ZeroGPU quota.
-- [RFD4-Proteina Studio (dedicated GPUs)](https://huggingface.co/spaces/nvidia/rfd4-proteina-space): a shared dedicated GPU pool.
-
-Both require a Hugging Face sign-in, and both screen designs with SecureDNA.
-
-RFD4-Proteina designs proteins and biomolecular complexes with sequence–structure co-design,
-motif and binding-site conditioning, partial diffusion, and reward-guided search.
-
-Key features:
-
-- **Many design tasks from one model:** monomers, protein and DNA binders, antibodies and nanobodies, enzymes and motif scaffolding, small-molecule pockets.
-- **Rich conditioning:** annotated CIF inputs or text-based YAML specifications (the quickest way to start) for fixed motifs, hotspots, burial, hydrogen bonds, and more.
-- **Reward-guided search:** beam search over generation paths scored by structure-prediction oracles and custom metrics.
-- **Partial diffusion** to refine or diversify existing structures.
-- **Fast inference:** `torch.compile` by default, with an optional BioIR backend (`inference_backend=bioir`).
-- **Hugging Face release and Python API** alongside the `rfd4-generate`, `rfd4-evaluate` and training CLIs.
+- **[Hugging Face ZeroGPU](https://huggingface.co/spaces/nvidia/rfd4-proteina-zerogpu)**
+  runs on a hosted GPU. Sign in with your Hugging Face account to use your ZeroGPU
+  quota. The Space screens inputs and designs with SecureDNA.
+- **[WebGPU](https://web.rfd4-proteina.org/)** runs locally on your GPU. Use Chrome
+  or Edge with WebGPU enabled. The browser downloads about 330 MB of model weights
+  on first use and caches them for later visits.
 
 ## System requirements
 
-- Linux x86_64, Python 3.12, and an NVIDIA GPU with a CUDA 13-compatible driver (CUDA 12 and CPU-only containers are also available).
-- Tested GPUs: see the [supported hardware table](https://rfd4-proteina.org/latest/installation.html#supported-hardware). Check yours with `nvidia-smi`.
-- macOS and Windows are not supported.
+- **Platform** — The Python package and command-line tools require Linux x86_64 with
+  `git` and `curl`. Native macOS and Windows installations are unsupported.
+- **Python** — The [source package](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/pyproject.toml)
+  supports **3.12, 3.13, and 3.14**. `make setup` creates a Python 3.12 environment.
+  The [0.0.3 release on PyPI](https://pypi.org/project/rfd4-proteina/0.0.3/) requires Python 3.12.
+- **GPU** — Generation requires a [supported NVIDIA GPU](https://rfd4-proteina.org/latest/installation.html#supported-hardware)
+  with a driver compatible with CUDA 13 (default) or CUDA 12. Check yours with `nvidia-smi`.
+  CPU-only containers support preprocessing and scoring.
 
 ## Install
 
-**Start with `make setup`.** On a machine that meets the requirements above:
+Clone the repository and run `make setup` on a [supported machine](#system-requirements).
 
 ```bash
 git clone https://github.com/RosettaCommons/RFD4-Proteina.git
@@ -79,15 +79,15 @@ make setup
 source .venv/bin/activate
 ```
 
-The repository history is large because of past notebook outputs. For a fast clone use
-`git clone --depth 1` (no history) or `git clone --filter=blob:none` (full history, blobs fetched on demand).
-Notebooks are committed without outputs; run `pre-commit install` to enforce this with `nbstripout`.
-
 Setup installs the environment, caches the released Hugging Face model bundle
 (about 1.7 GB, including its autoencoder), and configures `DATA_PATH` for optional data.
 The cache location follows `HF_HOME`. See the
 [installation guide](https://rfd4-proteina.org/latest/installation.html)
 for CUDA build prerequisites, optional metrics, and cluster setup.
+
+For a smaller download, use `git clone --depth 1` for the latest snapshot or
+`git clone --filter=blob:none` to fetch older file contents on demand.
+If you contribute notebooks, run `pre-commit install` to strip outputs with `nbstripout`.
 
 Setup also asks whether to add an AlphaFold 2 or AlphaFold 3 / OpenFold3 environment for
 reward-guided search and refolding metrics (and, if so, your CPU architecture and CUDA version).
@@ -109,9 +109,9 @@ Public repositories need no authentication.
 
 ### Quick start with pip
 
-On Linux x86_64 with Python 3.12, an NVIDIA GPU and a CUDA 13-compatible driver. Older pip releases still
+This example uses Python 3.12 and CUDA 13 on Linux x86_64. Older pip releases still
 trust the compromised eMudhra/emSign CA (October 2026), so the first command installs pip 26.2.2 from a
-hash-pinned URL before `uv` is downloaded:
+hash-pinned URL before downloading `uv`.
 
 ```bash
 pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
@@ -141,7 +141,7 @@ The model can also be run as a Hugging Face Diffusers pipeline. The [quickstart]
 The CUDA extra also installs the fused cuEquivariance kernels the model loads, so use it even if you skip metrics. Add `inference_backend=bioir` to use the BioIR runtime (included in `all-cuda13`). `all-cuda12` and the plain package
 use the native runtime. If `pip` cannot see a very recent release, retry with `--no-cache-dir`.
 
-For the single-worker Docker/Kubernetes API, see the [deployment guide](deploy/README.md).
+For the single-worker Docker/Kubernetes API, see the [deployment guide](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/deploy/README.md).
 
 ## Run the model
 
@@ -197,29 +197,35 @@ HF caches downloaded weights; `rfd4.generate` reuses the loaded model.
 For a native local checkpoint, set `hf_ckpt_path=null`,
 `ckpt_path=/path/to/checkpoints`, `ckpt_name=model.ckpt`, and
 `autoencoder_ckpt_path=/path/to/ae.ckpt`.
-Training datasets are separate from model downloads: see the
-[training guide](https://rfd4-proteina.org/latest/contributing/developer-guide.html).
-
-- [Running the model](https://rfd4-proteina.org/latest/how-to/run-the-model.html): binders, motif scaffolding, partial diffusion, and sampling settings.
-- [Input preparation](https://rfd4-proteina.org/latest/how-to/input_prep/index.html) · [Text-based design specifications](https://rfd4-proteina.org/latest/how-to/input_prep/yaml-json.html)
-- [Scoring and refolding](https://rfd4-proteina.org/latest/how-to/evaluate-with-metrics.html) · [Reward-guided search](https://rfd4-proteina.org/latest/how-to/search.html)
-- [Training and fine-tuning](https://rfd4-proteina.org/latest/contributing/developer-guide.html) · [Worked examples](https://rfd4-proteina.org/latest/examples/index.html)
 
 ## More workflows
 
-- **Binders and motif scaffolding:** condition on an annotated CIF or a YAML design spec; see [Running the model](https://rfd4-proteina.org/latest/how-to/run-the-model.html).
-- **Reward-guided search:** select a search `inference_experiment` config to branch and prune candidates against an oracle; see [Reward-guided search](https://rfd4-proteina.org/latest/how-to/search.html).
-- **Partial diffusion:** re-noise and refine an existing design; see [Partial diffusion](https://rfd4-proteina.org/latest/how-to/partial-diffusion.html).
-- **Scoring and refolding:** run `rfd4-evaluate` on generated structures; see [Scoring and refolding](https://rfd4-proteina.org/latest/how-to/evaluate-with-metrics.html).
-- **Inference backends:** `native` (default, compiled or eager) or `bioir` via `inference_backend=`; see [Inference backends](https://rfd4-proteina.org/latest/how-to/advanced/backends.html).
+| Guide | What it covers |
+| --- | --- |
+| [Input preparation](https://rfd4-proteina.org/latest/how-to/input_prep/index.html) | Motifs, hotspots, and other constraints in annotated CIF files or [YAML and JSON specifications](https://rfd4-proteina.org/latest/how-to/input_prep/yaml-json.html). |
+| [Running the model](https://rfd4-proteina.org/latest/how-to/run-the-model.html) | Binder design, motif scaffolding, and [recycling schedules](https://rfd4-proteina.org/latest/how-to/run-the-model.html#recycling-schedules) for different compute budgets. |
+| [Partial diffusion and inverse folding](https://rfd4-proteina.org/latest/how-to/partial-diffusion.html) | Refining an existing structure or redesigning its sequence while keeping the backbone fixed. |
+| [Reward-guided search](https://rfd4-proteina.org/latest/how-to/search.html) | Beam search with structure prediction scores and custom metrics. |
+| [Scoring and refolding](https://rfd4-proteina.org/latest/how-to/evaluate-with-metrics.html) | Evaluating generated structures with `rfd4-evaluate`. |
+| [Inference backends](https://rfd4-proteina.org/latest/how-to/advanced/backends.html) | Native PyTorch with or without `torch.compile`, and the optional BioIR runtime for CUDA 13. |
+| [Training and fine-tuning](https://rfd4-proteina.org/latest/contributing/developer-guide.html) | Training commands and datasets, which are downloaded separately from the model weights. |
 
 ## Tutorials
 
-- [Python API tutorial](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/python_api_tutorial.ipynb): build and validate conditioned structure inputs.
-- [Enzyme design tutorial](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/enzyme_design_tutorial.ipynb): motif scaffolding and catalytic-site metrics, end to end.
-- [PPI specificity tutorial](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/ppi_specificity_tutorial.ipynb): protein-binder design and specificity checks.
-- [Antibody campaign examples](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/examples/antibody_design/README.md): cropped PMVK/MZB1 VHH inputs, hotspot sampling, high-early recycling, and partial refinement.
-- [Agent skills](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/skills/README.md): task-specific guides for setup, generation, search, and evaluation.
+Browse the [tutorial gallery](https://rfd4-proteina.org/latest/examples/index.html)
+or open a notebook on GitHub. All four include optional Colab setup for an A100 High RAM
+runtime. Colab support varies by notebook and excludes oracle refolding.
+
+| Notebook | Available in Colab |
+| --- | --- |
+| [Python API](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/python_api_tutorial.ipynb) | Input preparation and validation |
+| [Antibody design](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/antibody_design_tutorial.ipynb) | Nanobody generation and refinement |
+| [Enzyme design](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/enzyme_design_tutorial.ipynb) | Input inspection only |
+| [Protein–protein interaction specificity](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/docs/examples/ppi_specificity_tutorial.ipynb) | Input inspection only |
+
+See also the [antibody campaign examples](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/examples/antibody_design/README.md)
+and [agent skills](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/skills/README.md)
+for setup, generation, search, and evaluation.
 
 ## Citation
 
@@ -242,5 +248,5 @@ See the [project page](https://rfd4-proteina.org/#citations) for citation update
 [Documentation](https://rfd4-proteina.org/latest/) · [Contributing](https://rfd4-proteina.org/latest/contributing/index.html) · [BSD 3-Clause license](https://github.com/RosettaCommons/RFD4-Proteina/blob/main/LICENSE)
 
 <p align="center">
-  <img src="assets/readme/dna-binder-generation.webp" width="360" alt="Protein-binder generation conditioned on a DNA duplex.">
+  <img src="https://raw.githubusercontent.com/RosettaCommons/RFD4-Proteina/main/assets/readme/dna-binder-generation.webp" width="360" alt="Protein-binder generation conditioned on a DNA duplex.">
 </p>
